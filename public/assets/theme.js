@@ -1,26 +1,32 @@
-// Light/dark: follows the system by default; the button overrides for this visit only (nothing is stored).
+// Theme standard: Auto (follows the system) -> Light -> Dark -> Auto. The choice lasts for this visit only; nothing is stored.
 import { t } from './i18n.js';
 const mq = matchMedia('(prefers-color-scheme: dark)');
 const root = document.documentElement;
-const eff = () => root.dataset.theme || (mq.matches ? 'dark' : 'light');
+const ORDER = ['auto', 'light', 'dark'];
 const COLORS = { light: '#FAF8F5', dark: '#16181C' };
+let mode = 'auto';
 
-function paint() {
-  const btn = document.getElementById('theme-switch');
-  if (btn) {
-    const toDark = eff() === 'light';
-    btn.textContent = t(toDark ? 'theme.dark' : 'theme.light');
-    btn.setAttribute('aria-label', t(toDark ? 'theme.to_dark' : 'theme.to_light'));
+function metas() {
+  for (const m of document.querySelectorAll('meta[name="theme-color"]')) {
+    if (!m.dataset.m) m.dataset.m = m.getAttribute('media') || '';
+    if (mode === 'auto') { if (m.dataset.m) m.setAttribute('media', m.dataset.m); m.content = /dark/.test(m.dataset.m) ? COLORS.dark : COLORS.light; }
+    else { m.removeAttribute('media'); m.content = COLORS[mode]; }
   }
 }
-function setMeta() {
-  if (!root.dataset.theme) return; // no override: the media-based <meta> tags already follow the system
-  for (const m of document.querySelectorAll('meta[name="theme-color"]')) { m.removeAttribute('media'); m.content = COLORS[eff()]; }
+function paint() {
+  const btn = document.getElementById('theme-switch');
+  if (!btn) return;
+  btn.textContent = t('theme.' + mode);
+  btn.setAttribute('aria-label', t('theme.label') + t('theme.' + mode));
+}
+function set(m) {
+  mode = m;
+  if (m === 'auto') root.removeAttribute('data-theme'); else root.dataset.theme = m;
+  metas(); paint();
 }
 export function initTheme() {
   const btn = document.getElementById('theme-switch');
-  if (btn) btn.addEventListener('click', () => { root.dataset.theme = eff() === 'dark' ? 'light' : 'dark'; setMeta(); paint(); });
-  mq.addEventListener('change', paint);
+  if (btn) btn.addEventListener('click', () => set(ORDER[(ORDER.indexOf(mode) + 1) % ORDER.length]));
   document.addEventListener('langchange', paint);
   paint();
 }

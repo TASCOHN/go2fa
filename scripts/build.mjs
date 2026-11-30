@@ -21,8 +21,8 @@ const head = (titleKey, descKey, path) => `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>__TITLE__</title>
 <meta name="description" content="__DESC__">
-<meta name="theme-color" content="#FAF8F5" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#16181C" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#FAF8F5" media="(prefers-color-scheme: light)" data-m="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#16181C" media="(prefers-color-scheme: dark)" data-m="(prefers-color-scheme: dark)">
 <meta name="referrer" content="no-referrer">${path === '/404' ? '\n<meta name="robots" content="noindex">' : ''}
 ${path === '/404' ? '' : seoTags(path)}<link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
@@ -36,7 +36,7 @@ ${path === '/404' ? '' : seoTags(path)}<link rel="manifest" href="/manifest.webm
     <a data-int="/why" href="/why" data-i18n="nav.why"${path === '/why' ? ' aria-current="page"' : ''}>Why trust it</a>
     <a data-int="/privacy" href="/privacy" data-i18n="nav.privacy"${path === '/privacy' ? ' aria-current="page"' : ''}>Privacy</a>
     <a data-int="/about" href="/about" data-i18n="nav.about"${path === '/about' ? ' aria-current="page"' : ''}>About</a>
-    <button type="button" class="linkbtn" id="theme-switch">Dark</button>
+    <button type="button" class="linkbtn" id="theme-switch">Auto</button>
     <button type="button" class="linkbtn" id="lang-switch" lang="vi">Tiếng Việt</button>
   </nav>
 </div></header>
