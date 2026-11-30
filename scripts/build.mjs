@@ -8,6 +8,12 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const pub = join(root, 'public');
 copyFileSync(join(root, 'src/core.js'), join(pub, 'assets/core.js'));
 
+const ORIGIN = 'https://go2fa.app';
+const seoTags = (p) => `<link rel="canonical" href="${ORIGIN}${p}">
+<link rel="alternate" hreflang="en" href="${ORIGIN}${p}">
+<link rel="alternate" hreflang="vi" href="${ORIGIN}${p}?lang=vi">
+<link rel="alternate" hreflang="x-default" href="${ORIGIN}${p}">
+`;
 const head = (titleKey, descKey, path) => `<!doctype html>
 <html lang="en">
 <head>
@@ -18,7 +24,7 @@ const head = (titleKey, descKey, path) => `<!doctype html>
 <meta name="theme-color" content="#FAF8F5" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#16181C" media="(prefers-color-scheme: dark)">
 <meta name="referrer" content="no-referrer">${path === '/404' ? '\n<meta name="robots" content="noindex">' : ''}
-<link rel="manifest" href="/manifest.webmanifest">
+${path === '/404' ? '' : seoTags(path)}<link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/style.css">
 </head>
@@ -72,6 +78,7 @@ const pages = {
     el('p', 'about.p3'), el('h2', 'about.h2'),
     `<ul class="plain">${['n1', 'n2', 'n3', 'n4'].map((k) => el('li', 'about.' + k)).join('')}</ul>`,
     el('p', 'about.p4'),
+    `<p><span data-i18n="about.contact">${esc(en['about.contact'])}</span> <a href="mailto:hello@go2fa.app">hello@go2fa.app</a></p>`,
   ]],
   404: ['nf.title', 'nf.title', '/404', [
     el('h1', 'nf.h1'), el('p', 'nf.p'), `<p><a data-int="/" href="/" data-i18n="nf.home">${esc(en['nf.home'])}</a></p>`,
