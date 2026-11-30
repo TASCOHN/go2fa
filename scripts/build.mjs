@@ -26,6 +26,7 @@ const head = (titleKey, descKey, path) => `<!doctype html>
 <meta name="referrer" content="no-referrer">${path === '/404' ? '\n<meta name="robots" content="noindex">' : ''}
 ${path === '/404' ? '' : seoTags(path)}<link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="stylesheet" href="/assets/style.css">
 </head>
 <body data-title="${titleKey}" data-desc="${descKey}">
