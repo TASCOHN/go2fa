@@ -110,12 +110,60 @@ const report = (g) => console.log(`${g.ok === g.t ? 'OK  ' : 'FAIL'} ${g.name}: 
   check(g, code(() => C.parseInput('JBSWY3DPEHPK3PX0')) === 'BAD_CHAR', 'ký tự 0');
   check(g, code(() => C.parseInput('JBSWY3DP')) === 'TOO_SHORT', 'quá ngắn');
   check(g, code(() => C.parseInput('otpauth-migration://offline?data=abc')) === 'MIGRATION', 'otpauth-migration');
-  check(g, code(() => C.parseInput('otpauth://hotp/x?secret=JBSWY3DPEHPK3PXP&counter=1')) === 'UNSUPPORTED', 'hotp chưa hỗ trợ');
+  check(g, code(() => C.parseInput('otpauth://foo/x?secret=JBSWY3DPEHPK3PXP')) === 'UNSUPPORTED', 'loại lạ bị từ chối');
+  check(g, code(() => C.parseInput('otpauth://hotp/x?secret=JBSWY3DPEHPK3PXP')) === 'BAD_URI', 'hotp thiếu counter');
+  check(g, code(() => C.parseInput('otpauth://totp/x?secret=JBSWY3DPEHPK3PXP&digits=5')) === 'BAD_URI', 'totp 5 chữ số không hợp lệ');
   const p = C.parseInput('jbsw y3dp-ehpk 3pxp==');
   check(g, p.digits === 6 && p.period === 30 && p.algo === 'SHA1' && p.secret.length === 10, 'chuẩn hoá khoảng trắng/gạch/chữ thường/=');
   const o = C.parseInput('otpauth://totp/Example:alice%40x.com?secret=JBSWY3DPEHPK3PXP&issuer=Example&algorithm=SHA256&digits=8&period=60');
   check(g, o.issuer === 'Example' && o.algo === 'SHA256' && o.digits === 8 && o.period === 60 && o.label === 'Example:alice@x.com', 'parseOtpauth đủ trường');
   check(g, C.base32Encode(C.base32Decode('MFRGGZDFMZTWQ2LK')) === 'MFRGGZDFMZTWQ2LK', 'base32 round-trip');
+  report(g);
+}
+
+// 6. HOTP (RFC 4226 Appendix D), Steam Guard, consecutive pair.
+{
+  const g = G('HOTP RFC 4226 + Steam Guard + cặp mã');
+  const enc = new TextEncoder().encode('12345678901234567890');
+  const exp = ['755224', '287082', '359152', '969429', '338314', '254676', '287922', '162583', '399871', '520489'];
+  for (let i = 0; i < 10; i++) check(g, (await C.hotpCode(enc, i)) === exp[i], `RFC 4226 counter ${i}`);
+  for (let i = 0; i < 300; i++) {
+    const raw = webcrypto.getRandomValues(new Uint8Array(20)), b32 = C.base32Encode(raw), counter = Math.floor(Math.random() * 2 ** 40);
+    const ref = new OTPAuth.HOTP({ secret: OTPAuth.Secret.fromBase32(b32), counter: 0, digits: 6 }).generate({ counter });
+    check(g, ref === (await C.hotpCode(b32, counter)), `hotp vs otpauth counter ${counter}`);
+  }
+  const h = C.parseInput('otpauth://hotp/Acme:bob?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&counter=7&issuer=Acme');
+  check(g, h.kind === 'hotp' && h.counter === 7 && h.digits === 6, 'parse hotp counter');
+  const hp = C.parseInput('GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', { kind: 'hotp', counter: 3.9 });
+  check(g, hp.kind === 'hotp' && hp.counter === 3, 'plain secret + kind hotp, counter floors');
+  // Steam: independent re-implementation with node:crypto (different code path from WebCrypto core).
+  // ⏳ A published fixed vector (steam-totp / KeePassXC tests) still to be added with its URL and commit.
+  const { createHmac } = await import('node:crypto');
+  const ALPHA = '23456789BCDFGHJKMNPQRTVWXY';
+  const steamRef = (key, step) => {
+    const b = Buffer.alloc(8); b.writeBigUInt64BE(BigInt(step));
+    const mac = createHmac('sha1', key).update(b).digest();
+    const o = mac[19] & 15;
+    let n = ((mac[o] & 0x7f) << 24 | mac[o + 1] << 16 | mac[o + 2] << 8 | mac[o + 3]) >>> 0, out = '';
+    for (let i = 0; i < 5; i++) { out += ALPHA[n % 26]; n = Math.floor(n / 26); }
+    return out;
+  };
+  for (let i = 0; i < 300; i++) {
+    const raw = webcrypto.getRandomValues(new Uint8Array(20)), t = Math.floor(Math.random() * 4e12);
+    const mine = await C.code(C.base32Encode(raw), { t, kind: 'steam' });
+    check(g, mine === steamRef(Buffer.from(raw), Math.floor(t / 30000)) && /^[2-9BCDFGHJKMNPQRTVWXY]{5}$/.test(mine), `steam ${mine}`);
+  }
+  check(g, (await C.code(enc, { t: 59000, kind: 'steam' })) === steamRef(Buffer.from(enc), 1), 'steam t=59 s');
+  for (const u of ['otpauth://steam/Steam:acc?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', 'otpauth://totp/Steam:acc?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&issuer=Steam',
+    'otpauth://totp/acc?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&encoder=steam']) {
+    const p = C.parseInput(u);
+    check(g, p.kind === 'steam' && p.digits === 5 && p.algo === 'SHA1', 'steam recognised: ' + u.slice(0, 32));
+  }
+  const sc = await C.code(enc, { t: 1e12, kind: 'steam', offsetSteps: -2 });
+  const sm = await C.match(enc, sc, { t: 1e12, kind: 'steam' });
+  check(g, sm && sm.offset === -2, 'match steam −2');
+  const [a, b] = await C.pair('JBSWY3DPEHPK3PXP', { t: 1700000000000 });
+  check(g, a === (await C.code('JBSWY3DPEHPK3PXP', { t: 1700000000000 })) && b === (await C.code('JBSWY3DPEHPK3PXP', { t: 1700000030000 })) && a !== b, 'pair = N, N+1');
   report(g);
 }
 

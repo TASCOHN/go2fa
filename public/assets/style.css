@@ -125,3 +125,19 @@ pre.csp { font: 13px/20px var(--mono); background: var(--raised); border: 1px so
 @media (max-width: 480px) { .digits { font-size: 34px; } h1 { font-size: 26px; line-height: 32px; } .card { padding: var(--s2); } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
 .top8 { margin-top: 8px; }
+
+/* goi 1.1: loai ma, bo dem, cap ma, QR (khong dung style noi tuyen: CSP) */
+.tag { display: inline-block; font-size: 11px; line-height: 16px; padding: 0 6px; border: 1px solid var(--line); border-radius: 999px; text-transform: none; letter-spacing: 0; vertical-align: middle; color: var(--muted); }
+.kindrow { gap: var(--s1); }
+.kindrow select, .counter { font: 400 16px/24px var(--font); min-height: 44px; padding: 0 12px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--raised); color: var(--ink); }
+.counter { width: 140px; }
+.ctrbox { display: inline-flex; align-items: center; gap: var(--s1); flex-wrap: wrap; }
+.cell[data-kind="hotp"] .nxt-row, .cell[data-kind="hotp"] .timer, .cell[data-kind="hotp"] .old { display: none; }
+.cell[data-kind="steam"] .digits { letter-spacing: .12em; }
+.warnnote { color: var(--mid); }
+.qvideo { display: block; width: 100%; max-width: 420px; margin-top: var(--s1); border-radius: var(--r-md); border: 1px solid var(--line); background: #000; }
+.mkqr { display: inline-block; margin-top: var(--s2); padding: 8px; background: #fff; border-radius: var(--r-md); cursor: pointer; line-height: 0; }
+.mkqr.blur svg { filter: blur(14px); }
+.mkqr svg { width: 240px; max-width: 100%; height: auto; }
+.mkqr:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+[hidden] { display: none !important; }

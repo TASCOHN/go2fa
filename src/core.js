@@ -3,6 +3,7 @@
 
 const ALPHA = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 const HASH = { SHA1: 'SHA-1', SHA256: 'SHA-256', SHA512: 'SHA-512' };
+const STEAM = '23456789BCDFGHJKMNPQRTVWXY'; // Steam Guard alphabet (26 chars)
 const MIN_CHARS = 16; // 80 bits: the smallest secret real services issue
 
 export class Go2faError extends Error {
@@ -61,14 +62,24 @@ async function hmacKey(bytes, algo) {
 }
 
 // HOTP with an 8-byte big-endian counter. BigInt: counters pass 2^32 for far-future timestamps.
-export async function hotp(bytes, counter, { digits = 6, algo = 'SHA1' } = {}) {
+async function truncated(bytes, counter, algo) {
   const key = await hmacKey(bytes, algo);
   const buf = new ArrayBuffer(8);
   new DataView(buf).setBigUint64(0, BigInt(counter), false);
   const mac = new Uint8Array(await crypto.subtle.sign('HMAC', key, buf));
   const o = mac[mac.length - 1] & 15;
-  const bin = ((mac[o] & 0x7f) << 24) | (mac[o + 1] << 16) | (mac[o + 2] << 8) | mac[o + 3];
+  return ((mac[o] & 0x7f) << 24) | (mac[o + 1] << 16) | (mac[o + 2] << 8) | mac[o + 3]; // 31-bit dynamic truncation
+}
+export async function hotp(bytes, counter, { digits = 6, algo = 'SHA1', kind = 'totp' } = {}) {
+  const bin = await truncated(bytes, counter, algo);
+  if (kind === 'steam') return steamFormat(bin);
   return String(bin % 10 ** digits).padStart(digits, '0');
+}
+// Steam Guard: same HOTP-SHA1 truncation, then 5 characters of base 26 from the Steam alphabet.
+export function steamFormat(bin) {
+  let n = bin, out = '';
+  for (let i = 0; i < 5; i++) { out += STEAM[n % 26]; n = Math.floor(n / 26); }
+  return out;
 }
 
 function toBytes(secret) {
@@ -79,26 +90,39 @@ export function stepOf(t, period = 30) {
   return Math.floor(t / (period * 1000));
 }
 
-// code(secret, {t (ms), period, digits, algo, offsetSteps})
-export async function code(secret, { t = Date.now(), period = 30, digits = 6, algo = 'SHA1', offsetSteps = 0 } = {}) {
-  return hotp(toBytes(secret), stepOf(t, period) + offsetSteps, { digits, algo });
+// code(secret, {kind, t (ms), period, digits, algo, offsetSteps})
+export async function code(secret, { t = Date.now(), period = 30, digits = 6, algo = 'SHA1', offsetSteps = 0, kind = 'totp' } = {}) {
+  return hotp(toBytes(secret), stepOf(t, period) + offsetSteps, { digits, algo, kind });
+}
+
+// Counter-based code (HOTP, RFC 4226). The counter is the caller's; nothing here remembers it.
+export async function hotpCode(secret, counter, { digits = 6, algo = 'SHA1' } = {}) {
+  return hotp(toBytes(secret), counter, { digits, algo });
+}
+
+// Two consecutive codes (period N and N+1) for services that ask for two (AWS MFA resync).
+export async function pair(secret, opts = {}) {
+  const a = await code(secret, opts);
+  const b = await code(secret, { ...opts, offsetSteps: (opts.offsetSteps || 0) + 1 });
+  return [a, b];
 }
 
 // window(secret, from, to, opts): codes for steps from..to relative to now (e.g. -3..+1).
 export async function window(secret, from, to, opts = {}) {
   const bytes = toBytes(secret);
-  const { t = Date.now(), period = 30, digits = 6, algo = 'SHA1' } = opts;
+  const { t = Date.now(), period = 30, digits = 6, algo = 'SHA1', kind = 'totp' } = opts;
   const base = stepOf(t, period);
   const out = [];
-  for (let o = from; o <= to; o++) out.push({ offset: o, code: await hotp(bytes, base + o, { digits, algo }) });
+  for (let o = from; o <= to; o++) out.push({ offset: o, code: await hotp(bytes, base + o, { digits, algo, kind }) });
   return out;
 }
 
 // match(secret, code, opts): which step in +-range (default 3) gives this code. Closest to 0 wins. null if none.
 export async function match(secret, given, opts = {}, range = 3) {
-  const c = String(given).trim();
-  if (!/^\d{6,8}$/.test(c)) throw new Go2faError('BAD_CODE');
-  const digits = c.length;
+  const steam = opts.kind === 'steam';
+  const c = String(given).trim().toUpperCase();
+  if (!(steam ? /^[2-9BCDFGHJKMNPQRTVWXY]{5}$/ : /^\d{6,8}$/).test(c)) throw new Go2faError('BAD_CODE');
+  const digits = steam ? 5 : c.length;
   const win = await window(secret, -range, range, { ...opts, digits });
   const hits = win.filter((w) => w.code === c).sort((a, b) => Math.abs(a.offset) - Math.abs(b.offset));
   if (!hits.length) return null;
@@ -112,29 +136,42 @@ export function parseOtpauth(uri) {
   let u;
   try { u = new URL(raw); } catch { throw new Go2faError('BAD_URI'); }
   if (u.protocol !== 'otpauth:') throw new Go2faError('BAD_URI');
-  const type = u.hostname.toLowerCase();
-  if (type !== 'totp') throw new Go2faError('UNSUPPORTED', type);
+  const host = u.hostname.toLowerCase();
+  if (!['totp', 'hotp', 'steam'].includes(host)) throw new Go2faError('UNSUPPORTED', host);
   const p = u.searchParams;
   const sec = p.get('secret');
   if (!sec) throw new Go2faError('EMPTY');
-  const algo = (p.get('algorithm') || 'SHA1').toUpperCase().replace('-', '');
-  if (!HASH[algo]) throw new Go2faError('BAD_ALGO', algo);
-  const digits = parseInt(p.get('digits') || '6', 10);
-  const period = parseInt(p.get('period') || '30', 10);
-  if (![6, 7, 8].includes(digits) || !(period >= 1 && period <= 300)) throw new Go2faError('BAD_URI');
   let label = '';
   try { label = decodeURIComponent(u.pathname.replace(/^\//, '')); } catch { label = u.pathname.replace(/^\//, ''); }
   let issuer = p.get('issuer') || '';
   if (!issuer && label.includes(':')) issuer = label.split(':')[0];
-  return { secret: secretBytes(sec), algo, digits, period, issuer, label };
+  // Steam shows up as otpauth://steam/…, as ?encoder=steam (KeePassXC, Aegis style) or as issuer "Steam".
+  const steam = host === 'steam' || (p.get('encoder') || '').toLowerCase() === 'steam' || (host === 'totp' && issuer.trim().toLowerCase() === 'steam');
+  const algo = (p.get('algorithm') || 'SHA1').toUpperCase().replace('-', '');
+  if (!HASH[algo]) throw new Go2faError('BAD_ALGO', algo);
+  const digits = steam ? 5 : parseInt(p.get('digits') || '6', 10);
+  const period = parseInt(p.get('period') || '30', 10);
+  if (![5, 6, 7, 8].includes(digits) || (!steam && digits === 5) || !(period >= 1 && period <= 300)) throw new Go2faError('BAD_URI');
+  const out = { secret: secretBytes(sec), algo: steam ? 'SHA1' : algo, digits, period, issuer, label, kind: steam ? 'steam' : host };
+  if (host === 'hotp') {
+    const cs = p.get('counter');
+    if (cs == null || !/^\d{1,15}$/.test(cs)) throw new Go2faError('BAD_URI');
+    out.counter = Number(cs);
+  }
+  return out;
 }
 
 // parseInput: one secret of your own, or one otpauth:// URI. Lists and "uid|pass|2fa" lines are refused.
-export function parseInput(text) {
+// opts.kind ('totp' | 'hotp' | 'steam') and opts.counter apply to a plain secret; an otpauth:// link brings its own.
+export function parseInput(text, opts = {}) {
   const raw = String(text).trim();
   if (!raw) throw new Go2faError('EMPTY');
   if (raw.includes('|')) throw new Go2faError('PIPE');
   if (/[\r\n]/.test(raw)) throw new Go2faError('MULTILINE');
   if (/^otpauth(-migration)?:/i.test(raw)) return parseOtpauth(raw);
-  return { secret: secretBytes(raw), algo: 'SHA1', digits: 6, period: 30, issuer: '', label: '' };
+  const kind = opts.kind || 'totp';
+  if (!['totp', 'hotp', 'steam'].includes(kind)) throw new Go2faError('BAD_URI');
+  const out = { secret: secretBytes(raw), algo: 'SHA1', digits: kind === 'steam' ? 5 : 6, period: 30, issuer: '', label: '', kind };
+  if (kind === 'hotp') out.counter = Math.max(0, Math.floor(Number(opts.counter) || 0));
+  return out;
 }

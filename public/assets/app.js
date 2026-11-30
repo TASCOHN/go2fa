@@ -1,6 +1,7 @@
 import * as C from './core.js';
 import { initLang, applyLang, t, lang } from './i18n.js';
 import { initTheme } from './theme.js';
+import { decode as qrDecode } from './qrdecode.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const tpl = $('#cell');
@@ -8,7 +9,7 @@ const cellsEl = $('#cells');
 const cells = [];
 const state = { hide: false, old: false, timeOffset: 0, useServer: false, skew: null, wipeTimer: 0 };
 const now = () => Date.now() + (state.useServer ? state.timeOffset : 0);
-const fmt = (c) => (c.length === 8 ? c.slice(0, 4) + ' ' + c.slice(4) : c.slice(0, 3) + ' ' + c.slice(3));
+const fmt = (c) => (c.length === 8 ? c.slice(0, 4) + ' ' + c.slice(4) : c.length === 5 ? c : c.slice(0, 3) + ' ' + c.slice(3));
 const RING = 94.25;
 
 function makeCell(idx) {
@@ -21,8 +22,20 @@ function makeCell(idx) {
     cur: $('.cur', root), nxt: $('.nxt', root), timer: $('.timer', root), left: $('.left', root), fg: $('.fg', root),
     old: $('.old', root), olist: $('.olist', root), msg: $('.copied-msg', root), remove: $('.remove', root),
     copyCur: $('.copy-cur', root), copyNxt: $('.copy-nxt', root),
+    kindSel: $('.kind', root), ctrBox: $('.ctrbox', root), ctrIn: $('.counter', root), ctrNote: $('.ctr-note', root), hnext: $('.hnext', root),
   };
   c.input.addEventListener('input', () => onInput(c));
+  c.kindSel.addEventListener('change', () => { syncKind(c); if (c.input.value.trim()) onInput(c); });
+  c.ctrIn.addEventListener('input', () => {
+    if (!c.parsed || c.parsed.kind !== 'hotp') return;
+    c.parsed.counter = Math.max(0, Math.floor(Number(c.ctrIn.value) || 0));
+    refresh(c, true);
+  });
+  c.hnext.addEventListener('click', () => {
+    if (!c.parsed || c.parsed.kind !== 'hotp') return;
+    c.parsed.counter += 1; c.ctrIn.value = String(c.parsed.counter);
+    refresh(c, true);
+  });
   c.copyCur.addEventListener('click', () => copy(c, 0));
   c.copyNxt.addEventListener('click', () => copy(c, 1));
   if (idx === 1) { c.remove.hidden = false; c.remove.addEventListener('click', removeB); }
@@ -58,13 +71,20 @@ function errText(e) {
   return t(code ? key : 'err.PARSE');
 }
 
+function syncKind(c) {
+  const k = (c.parsed && c.parsed.kind) || c.kindSel.value;
+  c.root.dataset.kind = k;
+  c.ctrBox.hidden = k !== 'hotp'; c.ctrNote.hidden = k !== 'hotp';
+}
+
 async function onInput(c) {
+  hideMk();
   const v = c.input.value;
   const gen = ++c.gen;
   c.err.classList.remove('on');
   if (!v.trim()) { c.parsed = null; c.step = -1; c.codes.classList.remove('on'); return; }
   try {
-    c.parsed = C.parseInput(v);
+    c.parsed = C.parseInput(v, { kind: c.kindSel.value, counter: c.ctrIn.value });
   } catch (e) {
     c.parsed = null; c.step = -1; c.codes.classList.remove('on');
     if (e && e.code === 'EMPTY') return;
@@ -73,6 +93,9 @@ async function onInput(c) {
     c.err.textContent = errText(e); c.err.classList.add('on');
     return;
   }
+  if (c.parsed.kind !== c.kindSel.value) c.kindSel.value = c.parsed.kind;
+  if (c.parsed.kind === 'hotp' && c.parsed.counter != null) c.ctrIn.value = String(c.parsed.counter);
+  syncKind(c);
   await refresh(c, true, gen);
   if ($('#autocopy').checked) copy(c, 0);
 }
@@ -87,10 +110,17 @@ function scheduleShort(c, e) {
 async function refresh(c, force, gen = c.gen) {
   const p = c.parsed;
   if (!p) return;
+  if (p.kind === 'hotp') {
+    const code = await C.hotpCode(p.secret, p.counter, { digits: p.digits, algo: p.algo });
+    if (gen !== c.gen || c.parsed !== p) return;
+    c.step = -1; c.win = [{ offset: 0, code }];
+    paint(c);
+    return;
+  }
   const tt = now();
   const step = C.stepOf(tt, p.period);
   if (!force && step === c.step) return;
-  const win = await C.window(p.secret, -3, 1, { t: tt, period: p.period, digits: p.digits, algo: p.algo });
+  const win = await C.window(p.secret, -3, 1, { t: tt, period: p.period, digits: p.digits, algo: p.algo, kind: p.kind });
   if (gen !== c.gen || c.parsed !== p) return; // input changed meanwhile
   c.step = step; c.win = win;
   paint(c);
@@ -100,6 +130,11 @@ function paint(c) {
   const by = (o) => c.win.find((w) => w.offset === o).code;
   c.codes.classList.add('on');
   c.codes.classList.toggle('masked', state.hide);
+  if (c.parsed && c.parsed.kind === 'hotp') {
+    c.cur.textContent = state.hide ? '••• •••' : fmt(by(0)); c.nxt.textContent = ''; c.olist.textContent = '';
+    c.cur.setAttribute('aria-label', state.hide ? t('hidden.sr') : by(0).split('').join(' '));
+    return;
+  }
   c.cur.textContent = state.hide ? '••• •••' : fmt(by(0));
   c.nxt.textContent = state.hide ? '••• •••' : fmt(by(1));
   c.cur.setAttribute('aria-label', state.hide ? t('hidden.sr') : by(0).split('').join(' '));
@@ -115,13 +150,14 @@ function tick() {
   const tt = now();
   for (const c of cells) {
     const p = c.parsed;
-    if (!p) continue;
+    if (!p || p.kind === 'hotp') continue;
     const secs = p.period - ((tt / 1000) % p.period);
     c.left.textContent = Math.ceil(secs) + ' ' + t('secs');
     c.fg.setAttribute('stroke-dashoffset', String((1 - secs / p.period) * RING));
     c.timer.classList.toggle('low', secs <= 5);
     if (C.stepOf(tt, p.period) !== c.step) refresh(c, false);
   }
+  if (pair.p) { if (cells.some((c) => c.parsed === pair.p)) renderPair(); else closePair(); }
 }
 
 // ---- copy
@@ -159,6 +195,8 @@ function clearAll() {
   $('#chk-in').value = ''; $('#chk-res').textContent = '';
   setOld(false);
   clearTimeout(shortTimer);
+  closePair(); stopCam(); hideMk();
+  $('#qr-res').textContent = '';
 }
 function addB() {
   if (cells.length >= 2) return;
@@ -169,17 +207,19 @@ $('#add').addEventListener('click', addB);
 $('#hide').addEventListener('click', () => setHide(!state.hide));
 $('#oldtoggle').addEventListener('click', () => setOld(!state.old));
 $('#clear').addEventListener('click', clearAll);
-document.addEventListener('visibilitychange', () => { if (document.hidden) setOld(false); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { setOld(false); stopCam(); hideMk(); } });
 
 // ---- check a code
 $('#chk-btn').addEventListener('click', async () => {
   const res = $('#chk-res');
   const c = cells[Number($('#chk-which').value) || 0] || cells[0];
   if (!c.parsed) { res.textContent = t('chk.need'); return; }
-  const v = $('#chk-in').value.trim();
-  if (!/^\d{6,8}$/.test(v)) { res.textContent = t('chk.bad'); return; }
+  if (c.parsed.kind === 'hotp') { res.textContent = t('chk.hotp'); return; }
+  const steam = c.parsed.kind === 'steam';
+  const v = $('#chk-in').value.trim().toUpperCase();
+  if (!(steam ? /^[2-9BCDFGHJKMNPQRTVWXY]{5}$/ : /^\d{6,8}$/).test(v)) { res.textContent = t('chk.bad'); return; }
   const p = c.parsed;
-  const m = await C.match(p.secret, v, { t: now(), period: p.period, algo: p.algo });
+  const m = await C.match(p.secret, v, { t: now(), period: p.period, algo: p.algo, kind: p.kind });
   if (!m) res.textContent = t('chk.none');
   else if (m.offset === 0) res.textContent = t('chk.0');
   else if (m.offset < 0) res.textContent = t('chk.m', { n: -m.offset, s: -m.seconds });
@@ -231,6 +271,164 @@ document.addEventListener('keydown', (e) => {
   else if (k === 'd') setOld(!state.old);
   else if (k === '2') addB();
 });
+
+// ---- two consecutive codes (beta): code N and N+1, anchored when started
+const pair = { p: null, anchor: 0, period: 30, c1: '', c2: '' };
+function setPairBtn(on) { $('#pairbtn').setAttribute('aria-pressed', String(on)); }
+function closePair() {
+  pair.p = null; pair.c1 = ''; pair.c2 = '';
+  $('#paircard').hidden = true; setPairBtn(false);
+  $('#pair-1').textContent = ''; $('#pair-2').textContent = ''; $('#pair-msg').textContent = '';
+}
+async function pairStart() {
+  $('#paircard').hidden = false; setPairBtn(true);
+  const c = cells.find((x) => x.parsed && x.parsed.kind === 'totp');
+  if (!c) {
+    pair.p = null; $('#pair-1').textContent = ''; $('#pair-2').textContent = '';
+    $('#pair-msg').textContent = cells.some((x) => x.parsed) ? t('pair.na') : t('pair.need');
+    return;
+  }
+  const p = c.parsed, step = C.stepOf(now(), p.period);
+  const [a, b] = await C.pair(p.secret, { t: step * p.period * 1000, period: p.period, digits: p.digits, algo: p.algo });
+  if (c.parsed !== p) return;
+  Object.assign(pair, { p, anchor: step, period: p.period, c1: a, c2: b });
+  renderPair();
+}
+function renderPair() {
+  if (!pair.p) return;
+  const ns = C.stepOf(now(), pair.period), mask = (x) => (state.hide ? '••• •••' : fmt(x));
+  $('#pair-1').textContent = mask(pair.c1);
+  if ($('#pair-wait').checked && ns < pair.anchor + 1) {
+    const s = Math.ceil((pair.anchor + 1) * pair.period - now() / 1000);
+    $('#pair-2').textContent = '— — —';
+    $('#pair-msg').textContent = t('pair.c2') + ' ' + t('pair.in', { s });
+  } else {
+    $('#pair-2').textContent = mask(pair.c2);
+    $('#pair-msg').textContent = ns > pair.anchor + 1 ? t('pair.late') : '';
+  }
+}
+async function copyPair(which, btn) {
+  const wait = $('#pair-wait').checked && C.stepOf(now(), pair.period) < pair.anchor + 1;
+  const text = which === 1 ? pair.c1 : pair.c2;
+  if (!pair.p || !text || (which === 2 && wait)) return;
+  try { await navigator.clipboard.writeText(text); btn.textContent = t('copied'); setTimeout(() => { btn.textContent = t('copy'); }, 1500); } catch { $('#pair-msg').textContent = t('copyfail'); }
+}
+$('#pairbtn').addEventListener('click', () => { if ($('#paircard').hidden) pairStart(); else closePair(); });
+$('#pair-new').addEventListener('click', pairStart);
+$('#pair-close').addEventListener('click', closePair);
+$('#pair-wait').addEventListener('change', renderPair);
+$('#pair-copy-1').addEventListener('click', (e) => copyPair(1, e.currentTarget));
+$('#pair-copy-2').addEventListener('click', (e) => copyPair(2, e.currentTarget));
+
+// ---- QR: read from image / paste / drop / camera (all inside this tab), and make one from a secret
+const qrRes = $('#qr-res');
+async function decodeCanvas(canvas) {
+  if ('BarcodeDetector' in window) {
+    try { const r = await new window.BarcodeDetector({ formats: ['qr_code'] }).detect(canvas); if (r.length) return r[0].rawValue; } catch { /* fall back to the built-in decoder */ }
+  }
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  return qrDecode(ctx.getImageData(0, 0, canvas.width, canvas.height));
+}
+async function decodeSource(src, w, h) {
+  for (const scale of [1, 0.5]) {
+    const k = Math.min(1, 1600 / Math.max(w, h)) * scale;
+    const cv = document.createElement('canvas');
+    cv.width = Math.max(1, Math.round(w * k)); cv.height = Math.max(1, Math.round(h * k));
+    cv.getContext('2d', { willReadFrequently: true }).drawImage(src, 0, 0, cv.width, cv.height);
+    const r = await decodeCanvas(cv);
+    if (r) return r;
+  }
+  return null;
+}
+function loadScanned(text) {
+  const raw = String(text).trim();
+  if (!/^otpauth(-migration)?:/i.test(raw)) { qrRes.textContent = t('qr.notlink'); return; }
+  let c = cells.find((x) => !x.input.value.trim());
+  if (!c) { if (cells.length < 2) { addB(); c = cells[1]; } else c = cells[0]; }
+  c.input.value = raw;
+  onInput(c);
+  qrRes.textContent = t('qr.ok', { n: t(c.idx === 0 ? 'cell.a' : 'cell.b') });
+}
+async function handleImage(file) {
+  qrRes.textContent = t('qr.scanning');
+  let bm = null, text = null;
+  try { bm = await createImageBitmap(file); text = await decodeSource(bm, bm.width, bm.height); } catch { text = null; }
+  if (bm && bm.close) bm.close();
+  if (!text) { qrRes.textContent = t('qr.none'); return; }
+  loadScanned(text);
+}
+$('#qr-file-btn').addEventListener('click', () => $('#qr-file').click());
+$('#qr-file').addEventListener('change', (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) handleImage(f); });
+document.addEventListener('paste', (e) => {
+  const it = [...((e.clipboardData && e.clipboardData.items) || [])].find((i) => i.kind === 'file' && i.type.startsWith('image/'));
+  if (!it) return;
+  e.preventDefault(); handleImage(it.getAsFile());
+});
+document.addEventListener('dragover', (e) => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
+document.addEventListener('drop', (e) => {
+  const f = e.dataTransfer && [...e.dataTransfer.files].find((x) => x.type.startsWith('image/'));
+  if (!f) return;
+  e.preventDefault(); handleImage(f);
+});
+
+const cam = { stream: null, timer: 0, busy: false };
+async function startCam() {
+  if (cam.stream) return;
+  try {
+    cam.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } }, audio: false });
+  } catch { qrRes.textContent = t('qr.camerr'); return; }
+  const v = $('#qr-video');
+  v.srcObject = cam.stream; v.hidden = false;
+  await v.play().catch(() => {});
+  $('#qr-stop').hidden = false; qrRes.textContent = t('qr.scanning');
+  const cv = document.createElement('canvas');
+  cam.timer = setInterval(async () => {
+    if (cam.busy || !v.videoWidth) return;
+    cam.busy = true;
+    try {
+      const k = Math.min(1, 1024 / v.videoWidth);
+      cv.width = Math.round(v.videoWidth * k); cv.height = Math.round(v.videoHeight * k);
+      cv.getContext('2d', { willReadFrequently: true }).drawImage(v, 0, 0, cv.width, cv.height);
+      const text = await decodeCanvas(cv);
+      if (text) { stopCam(); loadScanned(text); }
+    } finally { cam.busy = false; }
+  }, 300);
+}
+function stopCam() {
+  clearInterval(cam.timer); cam.timer = 0;
+  if (cam.stream) { cam.stream.getTracks().forEach((tr) => tr.stop()); cam.stream = null; }
+  const v = $('#qr-video'); v.srcObject = null; v.hidden = true; $('#qr-stop').hidden = true;
+}
+$('#qr-cam').addEventListener('click', startCam);
+$('#qr-stop').addEventListener('click', () => { stopCam(); qrRes.textContent = ''; });
+
+function otpauthFor(p) {
+  const label = encodeURIComponent(p.label || 'go2fa');
+  const secret = C.base32Encode(p.secret);
+  if (p.kind === 'steam') return `otpauth://steam/${label}?secret=${secret}&issuer=Steam`;
+  if (p.kind === 'hotp') return `otpauth://hotp/${label}?secret=${secret}&counter=${p.counter}`;
+  return `otpauth://totp/${label}?secret=${secret}`;
+}
+function hideMk() { $('#mk-box').hidden = true; $('#mk-svg').textContent = ''; }
+$('#mk-btn').addEventListener('click', async () => {
+  const c = cells[0], v = c.input.value.trim();
+  if (!v) { qrRes.textContent = t('mk.need'); return; }
+  let uri;
+  try {
+    const p = C.parseInput(v, { kind: c.kindSel.value, counter: c.ctrIn.value });
+    uri = /^otpauth:/i.test(v) ? v : otpauthFor(p);
+  } catch (e) { qrRes.textContent = errText(e); return; }
+  try {
+    const Q = await import('./qr.js');
+    $('#mk-svg').innerHTML = Q.toSvg(Q.encode(uri), { px: 6 });
+  } catch { qrRes.textContent = t('mk.long'); return; }
+  qrRes.textContent = '';
+  $('#mk-svg').classList.add('blur'); $('#mk-box').hidden = false;
+});
+const revealMk = () => $('#mk-svg').classList.toggle('blur');
+$('#mk-svg').addEventListener('click', revealMk);
+$('#mk-svg').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); revealMk(); } });
+$('#mk-hide').addEventListener('click', hideMk);
 
 // ---- offline / update
 function setupSW() {

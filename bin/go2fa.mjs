@@ -9,8 +9,8 @@ const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url),
 const HELP = `go2fa ${pkg.version} - local TOTP codes. For your own accounts only. Nothing is sent anywhere.
 
 Usage
-  go2fa code  [--next] [--digits 6|7|8] [--period N] [--algo SHA1|SHA256|SHA512]
-  go2fa check <code>   [--digits ...] [--period N] [--algo ...]
+  go2fa code  [--next] [--kind totp|hotp|steam] [--counter N] [--digits 6|7|8] [--period N] [--algo SHA1|SHA256|SHA512]
+  go2fa check <code>   [--kind totp|steam] [--digits ...] [--period N] [--algo ...]
   go2fa selftest
   go2fa --help | --version
 
@@ -19,6 +19,9 @@ or from stdin (a hidden prompt when run in a terminal). It is never accepted as 
   PowerShell:  $env:GO2FA_SECRET = Read-Host -MaskInput 'secret'; go2fa code
   bash:        read -rs GO2FA_SECRET && export GO2FA_SECRET && go2fa code
 One secret at a time: lists and "id|password|2fa" lines are refused.
+HOTP (counter-based): give --kind hotp --counter N, or an otpauth://hotp/ link (its counter is used). --next adds 1.
+The counter is never saved: go2fa prints the code and forgets the number. Keep your own count.
+Steam Guard: --kind steam, or an otpauth link with issuer Steam / encoder=steam / otpauth://steam/.
 `;
 
 const MSG = {
@@ -29,7 +32,7 @@ const MSG = {
   MULTILINE: 'This looks like a list. go2fa handles only your own single secret.',
   MIGRATION: 'otpauth-migration:// links are not supported yet.',
   BAD_URI: 'This otpauth:// link is not valid.',
-  UNSUPPORTED: 'Only time-based (totp) links are supported.',
+  UNSUPPORTED: 'Only totp, hotp and steam links are supported.',
   BAD_ALGO: 'Unsupported algorithm.',
   BAD_CODE: 'A code is 6 to 8 digits.',
 };
@@ -42,7 +45,7 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--next') o.next = true;
-    else if (a === '--digits' || a === '--period' || a === '--algo') {
+    else if (a === '--digits' || a === '--period' || a === '--algo' || a === '--kind' || a === '--counter') {
       const v = argv[++i];
       if (v === undefined) fail(`${a} needs a value.`, 2);
       o[a.slice(2)] = v;
@@ -78,12 +81,13 @@ async function readSecret() {
 }
 
 function opts(o, parsed) {
+  if (parsed.kind === 'steam') return { digits: 5, period: 30, algo: 'SHA1', kind: 'steam' };
   const digits = o.digits ? parseInt(o.digits, 10) : parsed.digits;
   const period = o.period ? parseInt(o.period, 10) : parsed.period;
   const algo = (o.algo || parsed.algo).toUpperCase().replace('-', '');
   if (![6, 7, 8].includes(digits)) fail('--digits must be 6, 7 or 8.', 2);
   if (!(period >= 1 && period <= 300)) fail('--period must be 1 to 300 seconds.', 2);
-  return { digits, period, algo };
+  return { digits, period, algo, kind: parsed.kind };
 }
 
 async function main() {
@@ -103,9 +107,18 @@ async function main() {
     if (cmd === 'code' && o._.length) fail('The secret is never accepted as an argument. Use GO2FA_SECRET or stdin. See --help.', 2);
     if (cmd === 'check' && o._.length !== 1) fail('Usage: go2fa check <code>  (the secret comes from GO2FA_SECRET or stdin)', 2);
     let parsed;
-    try { parsed = C.parseInput(await readSecret()); } catch (e) { fail(explain(e)); }
+    if (o.kind && !['totp', 'hotp', 'steam'].includes(o.kind)) fail('--kind must be totp, hotp or steam.', 2);
+    if (o.counter !== undefined && !/^\d{1,15}$/.test(o.counter)) fail('--counter must be a whole number.', 2);
+    try { parsed = C.parseInput(await readSecret(), { kind: o.kind, counter: o.counter }); } catch (e) { fail(explain(e)); }
     const p = opts(o, parsed);
     const t = Date.now();
+    if (parsed.kind === 'hotp') {
+      if (cmd === 'check') fail('check works for time-based codes. Counter codes have no time window.', 2);
+      const n = parsed.counter + (o.next ? 1 : 0);
+      process.stdout.write((await C.hotpCode(parsed.secret, n, { digits: p.digits, algo: p.algo })) + '\n');
+      process.stderr.write(`(counter ${n}; not saved)\n`);
+      return;
+    }
     if (cmd === 'code') {
       const c = await C.code(parsed.secret, { t, ...p, offsetSteps: o.next ? 1 : 0 });
       const left = Math.ceil(p.period - ((t / 1000) % p.period));

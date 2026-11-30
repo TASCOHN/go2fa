@@ -3,7 +3,7 @@
 // Secrets are loaded by the user, by label:
 //   env  GO2FA_SECRET_<LABEL>   (label upper-cased, other characters -> "_"; value: Base32 or one otpauth:// link)
 //   file GO2FA_FILE             (path to a JSON object { "label": "<secret or otpauth link>" })
-// Tools: totp_code(label), totp_check(label, code). A secret is never returned and never accepted as a tool argument.
+// Tools: totp_code(label) (also Steam Guard labels), hotp_code(label, counter), totp_check(label, code). The server keeps no counter: the caller sends it. A secret is never returned and never accepted as a tool argument.
 import { readFileSync } from 'node:fs';
 import * as C from '../src/core.js';
 
@@ -40,8 +40,14 @@ async function resolveLabel(label) {
 const TOOLS = [
   {
     name: 'totp_code',
-    description: 'Get the current 2FA (TOTP) code for an account the user configured, by label. Only for the user\'s own accounts. Returns the code and seconds left. Never returns a secret.',
+    description: 'Get the current 2FA (TOTP, or Steam Guard) code for an account the user configured, by label. Only for the user\'s own accounts. Returns the code and seconds left. Never returns a secret.',
     inputSchema: { type: 'object', properties: { label: { type: 'string', description: 'Account label configured by the user' } }, required: ['label'], additionalProperties: false },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
+    name: 'hotp_code',
+    description: 'Get the counter-based (HOTP) code for a label whose secret is an otpauth://hotp link, for the counter you pass. The server never stores or advances a counter. Never returns a secret.',
+    inputSchema: { type: 'object', properties: { label: { type: 'string' }, counter: { type: 'integer', minimum: 0, description: 'The counter value to use' } }, required: ['label', 'counter'], additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
   {
@@ -53,20 +59,26 @@ const TOOLS = [
 ];
 
 async function callTool(name, a = {}) {
-  if (name !== 'totp_code' && name !== 'totp_check') return null;
+  if (name !== 'totp_code' && name !== 'totp_check' && name !== 'hotp_code') return null;
   const r = await resolveLabel(a.label);
   if (r.err) return text(r.err, true);
   const p = r.parsed, t = Date.now();
+  if (name === 'hotp_code') {
+    if (p.kind !== 'hotp') return text('This label is not counter-based. Use totp_code.', true);
+    if (!Number.isSafeInteger(a.counter) || a.counter < 0) return text('counter must be a whole number, 0 or more.', true);
+    return text(`${await C.hotpCode(p.secret, a.counter, { digits: p.digits, algo: p.algo })} (counter ${a.counter})`);
+  }
+  if (p.kind === 'hotp') return text('This label is counter-based. Use hotp_code with a counter. Time checks do not apply.', true);
   if (name === 'totp_code') {
-    const c = await C.code(p.secret, { t, period: p.period, digits: p.digits, algo: p.algo });
+    const c = await C.code(p.secret, { t, period: p.period, digits: p.digits, algo: p.algo, kind: p.kind });
     const left = Math.ceil(p.period - ((t / 1000) % p.period));
     return text(`${c} (valid for about ${left} s)`);
   }
   try {
-    const m = await C.match(p.secret, a.code, { t, period: p.period, algo: p.algo });
+    const m = await C.match(p.secret, a.code, { t, period: p.period, algo: p.algo, kind: p.kind });
     if (!m) return text('No match within +-3 windows: wrong secret or algorithm, or the clock is more than 90 s off.');
     return text(m.offset === 0 ? 'The code is the current one.' : `The code belongs to ${m.offset > 0 ? '+' : ''}${m.offset} window(s) (${m.seconds > 0 ? '+' : ''}${m.seconds} s): that device clock is ${m.offset < 0 ? 'behind' : 'ahead'} by about ${Math.abs(m.seconds)} s.`);
-  } catch { return text('A code is 6 to 8 digits.', true); }
+  } catch { return text('A code is 6 to 8 digits (Steam: 5 characters).', true); }
 }
 
 const send = (o) => process.stdout.write(JSON.stringify(o) + '\n');

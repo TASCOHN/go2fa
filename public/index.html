@@ -42,6 +42,7 @@
     <button type="button" class="btn alt sm" id="add" data-i18n="add">+ Second account</button>
     <button type="button" class="btn alt sm" id="hide" aria-pressed="false" data-i18n="hide">Hide codes</button>
     <button type="button" class="btn alt sm" id="oldtoggle" aria-pressed="false" data-i18n="old.on">Show last 3 codes</button>
+    <button type="button" class="btn alt sm" id="pairbtn" aria-pressed="false"><span data-i18n="pair.btn">Two codes in a row</span> <small class="tag" data-i18n="pair.beta">beta</small></button>
     <button type="button" class="btn alt sm" id="clear" data-i18n="clear">Clear everything</button>
   </div>
 
@@ -53,11 +54,45 @@
   <div class="status" id="clock" role="status" aria-live="polite" data-i18n="clock.checking">Checking device clock…</div>
   <p><button type="button" class="btn alt sm" id="usetime" hidden data-i18n="clock.use">Use server time</button></p>
 
+  <section class="card" id="paircard" aria-labelledby="pair-h" hidden>
+    <h2 id="pair-h"><span data-i18n="pair.h">Two consecutive codes</span> <small class="tag" data-i18n="pair.beta">beta</small></h2>
+    <p class="small muted" data-i18n="pair.p">Some services ask for two codes from two different 30-second windows. Enter them in order.</p>
+    <p class="lblrow" data-i18n="pair.c1">MFA code 1</p>
+    <div class="big"><div class="digits mid" id="pair-1"></div><button type="button" class="btn alt sm" id="pair-copy-1" data-i18n="copy">Copy</button></div>
+    <p class="lblrow" data-i18n="pair.c2">MFA code 2</p>
+    <div class="big"><div class="digits mid" id="pair-2"></div><button type="button" class="btn alt sm" id="pair-copy-2" data-i18n="copy">Copy</button></div>
+    <p class="note warnnote" data-i18n="pair.warn">These are two different codes. Never split one 6-digit code into two halves.</p>
+    <div class="opts"><label><input type="checkbox" id="pair-wait" checked> <span data-i18n="pair.wait">Show code 2 only when its window starts</span></label></div>
+    <div class="result" id="pair-msg" role="status" aria-live="polite"></div>
+    <div class="row top8"><button type="button" class="btn alt sm" id="pair-new" data-i18n="pair.new">New pair from now</button><button type="button" class="btn alt sm" id="pair-close" data-i18n="pair.close">Close</button></div>
+  </section>
+
+  <section class="card" id="qrcard" aria-labelledby="qr-h">
+    <h2 id="qr-h" data-i18n="qr.h">QR code</h2>
+    <p class="small muted" data-i18n="qr.p">Scan a QR code from an image or the camera, or make one from a secret.</p>
+    <div class="row">
+      <button type="button" class="btn alt sm" id="qr-file-btn" data-i18n="qr.file">Choose image</button>
+      <input type="file" id="qr-file" accept="image/*" hidden>
+      <button type="button" class="btn alt sm" id="qr-cam" data-i18n="qr.cam">Scan with camera</button>
+      <button type="button" class="btn alt sm" id="qr-stop" hidden data-i18n="qr.stop">Stop camera</button>
+    </div>
+    <video id="qr-video" class="qvideo" playsinline muted hidden></video>
+    <p class="note" id="qr-drop" data-i18n="qr.drop">You can also drop an image here, or paste one with Ctrl+V.</p>
+    <div class="result" id="qr-res" role="status" aria-live="polite"></div>
+    <div class="row top8"><button type="button" class="btn alt sm" id="mk-btn" data-i18n="mk.btn">Make QR from the secret above</button></div>
+    <div id="mk-box" hidden>
+      <div id="mk-svg" class="mkqr blur" tabindex="0" role="button" aria-describedby="mk-hint"></div>
+      <p class="note" id="mk-hint" data-i18n="mk.reveal">Click to reveal</p>
+      <p class="note warnnote" data-i18n="mk.warn">Anyone who sees this QR can generate your codes.</p>
+      <div class="row top8"><button type="button" class="btn alt sm" id="mk-hide" data-i18n="mk.hide">Hide QR</button></div>
+    </div>
+  </section>
+
   <section class="card" aria-labelledby="chk-h">
     <h2 id="chk-h" data-i18n="chk.h">Check a code</h2>
     <p class="small muted" data-i18n="chk.p">A code was rejected? Paste it here. We tell you which 30-second window it belongs to, and how far your device clock is off.</p>
     <label class="lbl" for="chk-in" data-i18n="chk.in">Code (6–8 digits)</label>
-    <input type="text" id="chk-in" name="chk-code" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="8" pattern="[0-9]*">
+    <input type="text" id="chk-in" name="chk-code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="8">
     <div class="row top8">
       <select id="chk-which" name="chk-which" aria-label="Check against" data-i18n-label="chk.which" hidden></select>
       <button type="button" class="btn" id="chk-btn" data-i18n="chk.btn">Check</button>
@@ -74,6 +109,20 @@
     <label class="lbl in-lbl" data-i18n="in.label">Secret (Base32) or otpauth:// link</label>
     <input type="text" class="secret" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-i18n-ph="in.ph" placeholder="JBSW Y3DP EHPK 3PXP  or  otpauth://totp/…">
     <p class="note" data-i18n="in.note">One secret of your own at a time. Spaces and dashes are fine.</p>
+    <div class="row top8 kindrow">
+      <label class="lbl kind-lbl" data-i18n="kind.label">Type</label>
+      <select class="kind" name="kind">
+        <option value="totp" data-i18n="kind.totp">Time-based (TOTP)</option>
+        <option value="hotp" data-i18n="kind.hotp">Counter-based (HOTP)</option>
+        <option value="steam" data-i18n="kind.steam">Steam Guard</option>
+      </select>
+      <span class="ctrbox" hidden>
+        <label class="lbl ctr-lbl" data-i18n="ctr.label">Counter</label>
+        <input type="number" class="counter" name="counter" min="0" step="1" value="0" inputmode="numeric" autocomplete="off">
+        <button type="button" class="btn alt sm hnext" data-i18n="ctr.next">Next code (counter +1)</button>
+      </span>
+    </div>
+    <p class="note ctr-note" hidden data-i18n="ctr.note">The counter lives in this tab only and is never saved.</p>
     <div class="err" role="alert"></div>
     <div class="codes">
       <p class="lblrow" data-i18n="code.now">Current code</p>
@@ -82,8 +131,10 @@
         <button type="button" class="btn copy-cur" data-i18n="copy">Copy</button>
         <div class="timer"><svg class="ring" viewBox="0 0 36 36" aria-hidden="true"><circle class="bg" cx="18" cy="18" r="15"/><circle class="fg" cx="18" cy="18" r="15" stroke-dasharray="94.25" stroke-dashoffset="0"/></svg><span class="left"></span></div>
       </div>
-      <p class="lblrow" data-i18n="code.next">Next code</p>
-      <div class="big"><div class="digits mid nxt"></div><button type="button" class="btn alt sm copy-nxt" data-i18n="copy">Copy</button></div>
+      <div class="nxt-row">
+        <p class="lblrow" data-i18n="code.next">Next code</p>
+        <div class="big"><div class="digits mid nxt"></div><button type="button" class="btn alt sm copy-nxt" data-i18n="copy">Copy</button></div>
+      </div>
       <div class="old"><span class="why" data-i18n="old.label">Already expired · the server may still accept it</span><div class="olist"></div></div>
       <span class="sr copied-msg" role="status" aria-live="polite"></span>
       <div class="row top8"><button type="button" class="btn alt sm remove" hidden data-i18n="remove">Remove account B</button></div>

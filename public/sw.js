@@ -1,6 +1,6 @@
 // go2fa service worker: precache the shipped files, cache-first. /time is network-only. Never stores user input.
-const V = 'go2fa-586f08edda';
-const URLS = ["/","/why","/privacy","/about","/assets/app.js","/assets/apple-touch-icon.png","/assets/core.js","/assets/i18n.js","/assets/icon-192.png","/assets/icon-512.png","/assets/icon.svg","/assets/page.js","/assets/style.css","/assets/theme.js","/manifest.webmanifest"];
+const V = 'go2fa-d542400b4d';
+const URLS = ["/","/why","/privacy","/about","/assets/app.js","/assets/apple-touch-icon.png","/assets/core.js","/assets/i18n.js","/assets/icon-192.png","/assets/icon-512.png","/assets/icon.svg","/assets/page.js","/assets/qr.js","/assets/qrdecode.js","/assets/qrtable.js","/assets/style.css","/assets/theme.js","/manifest.webmanifest"];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(V).then((c) => c.addAll(URLS.map((u) => new Request(u, { cache: 'reload' })))));

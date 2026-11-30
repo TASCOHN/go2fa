@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const pub = join(root, 'public');
-copyFileSync(join(root, 'src/core.js'), join(pub, 'assets/core.js'));
+for (const f of ['core.js', 'qr.js', 'qrdecode.js', 'qrtable.js']) copyFileSync(join(root, 'src', f), join(pub, 'assets', f));
 
 const ORIGIN = 'https://go2fa.app';
 const seoTags = (p) => `<link rel="canonical" href="${ORIGIN}${p}">
@@ -72,7 +72,7 @@ const pages = {
     el('h2', 'why.h2e'), el('p', 'why.e'),
   ]],
   privacy: ['priv.title', 'priv.desc', '/privacy', [
-    el('h1', 'priv.h1'), ...['p1', 'p2', 'p3', 'p4', 'p5'].map((k) => el('p', 'priv.' + k)),
+    el('h1', 'priv.h1'), ...['p1', 'p2', 'p3', 'p4', 'p5', 'p6'].map((k) => el('p', 'priv.' + k)),
   ]],
   about: ['about.title', 'about.desc', '/about', [
     el('h1', 'about.h1'), el('p', 'about.p1'),

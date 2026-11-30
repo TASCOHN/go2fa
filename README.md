@@ -31,7 +31,7 @@ read -rs GO2FA_SECRET && export GO2FA_SECRET
 npx go2fa code
 ```
 
-Options: `--digits 6|7|8`, `--period N`, `--algo SHA1|SHA256|SHA512`. An `otpauth://totp/...` link works instead of a bare Base32 secret and carries its own settings.
+Options: `--digits 6|7|8`, `--period N`, `--algo SHA1|SHA256|SHA512`, `--kind totp|hotp|steam`, `--counter N` (HOTP; `--next` adds 1). HOTP counters are never saved: go2fa prints the code and forgets the number. Steam Guard codes (5 characters) work with `--kind steam` or an `otpauth://steam/` link. An `otpauth://totp/...` link works instead of a bare Base32 secret and carries its own settings.
 
 ## MCP server (stdio, local)
 
@@ -58,7 +58,8 @@ Tools:
 
 | Tool | Input | Returns |
 |---|---|---|
-| `totp_code` | `label` | the current code and seconds left |
+| `totp_code` | `label` | the current code and seconds left (also Steam Guard labels) |
+| `hotp_code` | `label`, `counter` | the counter-based code for the counter you pass (the server keeps no counter) |
 | `totp_check` | `label`, `code` | which window (+-3) the code belongs to |
 
 ## Verify
