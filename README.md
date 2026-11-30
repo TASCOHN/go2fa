@@ -4,6 +4,7 @@ Local TOTP (2FA) codes: a web page, a CLI and an MCP server. **Your secret never
 
 - Web: https://go2fa.app (English and Vietnamese, works offline, light and dark theme)
 - Core: one file of plain JavaScript on WebCrypto, no runtime dependencies (`src/core.js`)
+- Same house as [Key Atlas](https://keyatlas.vngroundtruth.com) (API key recipes and a local leak scanner)
 - License: MIT
 
 For **your own accounts only**. go2fa does not accept lists of accounts or `id|password|2fa` lines, does not check whether accounts are alive, and never puts a secret in a URL.

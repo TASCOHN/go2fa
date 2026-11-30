@@ -8,5 +8,9 @@
 - [Privacy](https://go2fa.app/privacy): no cookies, no analytics, no storage of secrets or codes.
 - [About](https://go2fa.app/about): purpose, same house as Key Atlas (https://keyatlas.vngroundtruth.com), and what the tool will not do.
 
+## Developers and AI assistants
+- npm package: https://www.npmjs.com/package/go2fa (CLI: npx go2fa selftest; the secret comes from GO2FA_SECRET or stdin, never as an argument)
+- Local MCP server (stdio): go2fa-mcp, listed in the official MCP registry as app.go2fa/go2fa. Tools: totp_code(label), totp_check(label, code). Secrets are configured by the user by label and are never returned.
+
 ## Scope
 For your own accounts only. It does not accept lists of accounts, does not check whether accounts are alive, and never puts a secret in a URL.

@@ -79,6 +79,7 @@ const pages = {
     el('p', 'about.p3'), el('h2', 'about.h2'),
     `<ul class="plain">${['n1', 'n2', 'n3', 'n4'].map((k) => el('li', 'about.' + k)).join('')}</ul>`,
     el('p', 'about.p4'),
+    el('p', 'about.dev'),
     `<p><span data-i18n="about.contact">${esc(en['about.contact'])}</span> <a href="mailto:hello@go2fa.app">hello@go2fa.app</a></p>`,
   ]],
   404: ['nf.title', 'nf.title', '/404', [
