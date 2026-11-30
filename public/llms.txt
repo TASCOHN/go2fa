@@ -9,6 +9,7 @@
 - [About](https://go2fa.app/about): purpose, same house as Key Atlas (https://keyatlas.vngroundtruth.com), and what the tool will not do.
 
 ## Developers and AI assistants
+- Source code (MIT): https://github.com/TASCOHN/go2fa (core: src/core.js)
 - npm package: https://www.npmjs.com/package/go2fa (CLI: npx go2fa selftest; the secret comes from GO2FA_SECRET or stdin, never as an argument)
 - Local MCP server (stdio): go2fa-mcp, listed in the official MCP registry as app.go2fa/go2fa. Tools: totp_code(label), totp_check(label, code). Secrets are configured by the user by label and are never returned.
 

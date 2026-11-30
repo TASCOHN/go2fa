@@ -67,7 +67,7 @@ const pages = {
     `<h2 id="verify" data-i18n="why.h2b">${esc(en['why.h2b'])}</h2>`,
     `<ol class="steps">${['b1', 'b2', 'b3', 'b4'].map((k) => el('li', 'why.' + k)).join('')}</ol>`,
     el('h2', 'why.h2c'), el('p', 'why.c'), `<pre class="csp">Content-Security-Policy: ${CSP}\nReferrer-Policy: no-referrer\nX-Content-Type-Options: nosniff</pre>`,
-    el('h2', 'why.h2d'), el('p', 'why.d'),
+    el('h2', 'why.h2d'), el('p', 'why.d'), '<p><a href="https://github.com/TASCOHN/go2fa" rel="noopener">github.com/TASCOHN/go2fa</a> · <a href="https://github.com/TASCOHN/go2fa/blob/main/src/core.js" rel="noopener">src/core.js</a></p>',
     el('h2', 'why.h2e'), el('p', 'why.e'),
   ]],
   privacy: ['priv.title', 'priv.desc', '/privacy', [
