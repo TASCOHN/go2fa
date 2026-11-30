@@ -1,5 +1,6 @@
 /* go2fa — tokens from "Bộ thiết kế 4 website" (surface, ink, muted, line, accent-truth, risk-*, space-*, radius-*). */
 :root {
+  color-scheme: light;
   --surface: #FAF8F5; --raised: #FFFFFF; --ink: #1B1D21; --muted: #5B5F66; --line: #D9D5CE;
   --accent: #00805A; --on-accent: #FFFFFF;
   --low: #1F7A3E; --mid: #9A6200; --high: #B3261E;
@@ -7,14 +8,21 @@
   --r-sm: 6px; --r-md: 10px; --r-lg: 16px;
   --font: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, "Liberation Mono", monospace;
-  color-scheme: light dark;
 }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
     --surface: #16181C; --raised: #1F2228; --ink: #F2F0EC; --muted: #A7ABB3; --line: #3A3E46;
     --accent: #3DD29B; --on-accent: #16181C;
     --low: #58C47E; --mid: #E8B04A; --high: #F28B82;
   }
+}
+:root[data-theme="dark"] {
+  --surface: #16181C; --raised: #1F2228; --ink: #F2F0EC; --muted: #A7ABB3; --line: #3A3E46;
+  --accent: #3DD29B; --on-accent: #16181C;
+  --low: #58C47E; --mid: #E8B04A; --high: #F28B82;
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scroll-padding-top: 96px; }

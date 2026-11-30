@@ -2,6 +2,14 @@
 import { webcrypto } from 'node:crypto';
 import * as C from '../src/core.js';
 import * as OTPAuth from 'otpauth';
+import { spawn, spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { writeFileSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { selftest } from '../src/selftest.js';
+const bin = fileURLToPath(new URL('../bin/go2fa.mjs', import.meta.url));
+const mcp = fileURLToPath(new URL('../mcp/server.mjs', import.meta.url));
 
 let total = 0, ok = 0;
 const fails = [];

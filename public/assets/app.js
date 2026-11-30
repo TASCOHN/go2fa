@@ -1,5 +1,6 @@
 import * as C from './core.js';
 import { initLang, applyLang, t, lang } from './i18n.js';
+import { initTheme } from './theme.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const tpl = $('#cell');
@@ -253,6 +254,7 @@ document.addEventListener('langchange', () => {
 });
 makeCell(0);
 initLang();
+initTheme();
 cells[0].input.focus();
 checkClock();
 setupSW();

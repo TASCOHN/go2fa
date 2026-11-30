@@ -1,0 +1,21 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "app.go2fa/go2fa",
+  "title": "go2fa",
+  "description": "Local TOTP 2FA codes by label. Secrets stay on your device and are never returned.",
+  "version": "0.1.0",
+  "websiteUrl": "https://go2fa.app",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "go2fa",
+      "version": "0.1.0",
+      "runtimeHint": "npx",
+      "transport": { "type": "stdio" },
+      "packageArguments": [],
+      "environmentVariables": [
+        { "name": "GO2FA_FILE", "description": "Path to a JSON file {\"label\": \"<base32 secret or otpauth link>\"} that you create yourself.", "isRequired": false, "isSecret": false }
+      ]
+    }
+  ]
+}

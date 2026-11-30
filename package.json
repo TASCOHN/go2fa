@@ -1,17 +1,23 @@
 {
   "name": "go2fa",
   "version": "0.1.0",
-  "description": "Local TOTP 2FA code tool: web page, CLI and MCP. Secrets never leave your device.",
+  "mcpName": "app.go2fa/go2fa",
+  "description": "Local TOTP 2FA codes: CLI and MCP server. Your secret never leaves your device. For your own accounts only.",
   "type": "module",
   "license": "MIT",
-  "private": true,
+  "homepage": "https://go2fa.app",
+  "keywords": ["2fa", "totp", "otp", "authenticator", "mcp", "cli", "rfc6238"],
+  "engines": { "node": ">=20" },
+  "bin": { "go2fa": "bin/go2fa.mjs", "go2fa-mcp": "mcp/server.mjs" },
   "exports": { ".": "./src/core.js" },
+  "files": ["bin", "mcp", "src/core.js", "src/selftest.js", "README.md", "LICENSE"],
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "node test/test.mjs",
+    "test": "node test/test.mjs && node test/cli.test.mjs",
     "dev": "node scripts/dev.mjs"
   },
   "devDependencies": {
     "otpauth": "^9.3.6"
   }
 }
+
