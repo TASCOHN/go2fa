@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Move from Google Authenticator to another app | go2fa</title>
+<meta name="description" content="Export Google Authenticator accounts without uploading them: decode the export QR in your browser, then save an otpauth list or an Aegis, Bitwarden, 2FAS or Ente file.">
+<meta name="theme-color" content="#FAF8F5" media="(prefers-color-scheme: light)" data-m="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#16181C" media="(prefers-color-scheme: dark)" data-m="(prefers-color-scheme: dark)">
+<meta name="referrer" content="no-referrer">
+<link rel="canonical" href="https://go2fa.app/migrate">
+<link rel="alternate" hreflang="en" href="https://go2fa.app/migrate">
+<link rel="alternate" hreflang="vi" href="https://go2fa.app/migrate?lang=vi">
+<link rel="alternate" hreflang="x-default" href="https://go2fa.app/migrate">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="stylesheet" href="/assets/style.css">
+</head>
+<body data-title="mg.title" data-desc="mg.desc">
+<a class="skip" href="#main" data-i18n="skip">Skip to content</a>
+<header class="top"><div class="wrap">
+  <a class="brand" href="/"><img src="/assets/icon.svg" width="28" height="28" alt=""> go2fa</a>
+  <nav class="top" aria-label="Main">
+    <a data-int="/why" href="/why" data-i18n="nav.why">Why trust it</a>
+    <a data-int="/privacy" href="/privacy" data-i18n="nav.privacy">Privacy</a>
+    <a data-int="/about" href="/about" data-i18n="nav.about">About</a>
+    <button type="button" class="linkbtn" id="theme-switch">Auto</button>
+    <button type="button" class="linkbtn" id="lang-switch" lang="vi">Tiếng Việt</button>
+  </nav>
+</div></header>
+<main id="main"><div class="wrap">
+<h1 data-i18n="mg.h1">Move your accounts out of Google Authenticator</h1>
+<p class="lead" data-i18n="mg.p1">Google Authenticator’s “Transfer accounts” screen makes QR codes that only another Google Authenticator understands. go2fa reads them inside your browser tab, shows each account with its live code, and saves a copy in a format other apps can import. Nothing is uploaded.</p>
+<h2 data-i18n="mg.h2a">Steps</h2>
+<ol class="steps"><li data-i18n="mg.s1">On the old phone: Google Authenticator → menu → Transfer accounts → Export accounts → pick the accounts. A QR code appears; with many accounts there are several, shown one after another.</li><li data-i18n="mg.s2">On go2fa.app, use “Scan with camera” on a second device, or take a screenshot and drop it into the QR card, or paste the otpauth-migration:// link. Repeat for every QR; parts can come in any order.</li><li data-i18n="mg.s3">Check the list: every account shows its current code. Compare one or two with the old app before you trust it.</li><li data-i18n="mg.s4">Save the format your new app imports, import it there, then delete the file. Keep the old app until you have signed in once with the new one.</li></ol>
+<h2 data-i18n="mg.h2b">If the export QR gives an error</h2>
+<ul class="plain"><li data-i18n="mg.b1">Too many accounts at once: export fewer accounts per QR, or export in several rounds.</li><li data-i18n="mg.b2">Screenshots can be blocked on Android on this screen. Point a second device’s camera at it (use “Scan with camera” on that device) instead of taking a screenshot.</li><li data-i18n="mg.b3">A blurry or small picture: use a larger, sharper image, or the camera. If go2fa cannot read a part, the status line says which part is missing.</li></ul>
+<h2 data-i18n="mg.h2c">Which file for which app</h2>
+<ul class="plain"><li data-i18n="mg.c1">Aegis: import the Aegis (.json) file. It is not encrypted; encrypt your Aegis vault after importing.</li><li data-i18n="mg.c2">Bitwarden: import the Bitwarden (.json) file; each account’s code is stored in the login’s authenticator field.</li><li data-i18n="mg.c3">2FAS: import the 2FAS (.json) file.</li><li data-i18n="mg.c4">Ente Auth: import the Ente Auth (.txt) file, a plain list of otpauth:// links.</li><li data-i18n="mg.c5">Anything else: the otpauth:// list works with most apps, and each account can also be shown as its own QR code.</li></ul>
+<p class="small muted" data-i18n="mg.note">Menu names change between app versions. If a name differs, look for “import” in the new app’s settings.</p>
+<h2 data-i18n="mg.h2d">Safety</h2>
+<p data-i18n="mg.d">An export QR or file contains the secrets of every account in it. Do this on a device you trust, do not share the screen, close the tab afterwards and delete saved files. Do not paste an export into any site you do not control.</p>
+<p><a class="btn" data-int="/" href="/" data-i18n="mg.cta">Open the tool</a></p>
+</div></main>
+<footer><div class="wrap">
+  <div><span data-i18n="foot.house">Same house as</span> <a href="https://keyatlas.vngroundtruth.com" rel="noopener">Key Atlas</a> · MIT · <span data-i18n="foot.own">For your own accounts only.</span></div>
+  <div><a data-int="/" href="/">go2fa</a> · <a data-int="/why" href="/why" data-i18n="nav.why">Why trust it</a> · <a data-int="/privacy" href="/privacy" data-i18n="nav.privacy">Privacy</a> · <a data-int="/about" href="/about" data-i18n="nav.about">About</a></div>
+</div></footer>
+<script type="module" src="/assets/page.js"></script>
+</body>
+</html>

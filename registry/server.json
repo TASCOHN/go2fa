@@ -3,13 +3,13 @@
   "name": "app.go2fa/go2fa",
   "title": "go2fa",
   "description": "Local TOTP 2FA codes by label. Secrets stay on your device and are never returned.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "websiteUrl": "https://go2fa.app",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "go2fa",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "runtimeHint": "npx",
       "transport": { "type": "stdio" },
       "packageArguments": [],

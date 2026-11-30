@@ -58,6 +58,30 @@ const nowish = async (s, opt = {}) => [await C.code(s, opt), await C.code(s, { .
   check(g, h3.status === 2, 'check với hotp bị từ chối');
   const st1 = run(['code', '--kind', 'steam'], { GO2FA_SECRET: HS });
   check(g, st1.status === 0 && /^[2-9BCDFGHJKMNPQRTVWXY]{5}$/.test(st1.stdout.trim()) && (await nowish(HS, { kind: 'steam' })).includes(st1.stdout.trim()), 'steam 5 ký tự khớp lõi');
+  // migrate: made-up accounts -> migration payloads -> CLI -> otpauth list
+  {
+    const M = await import('../src/migrate.js');
+    const accts = [0, 1, 2, 3, 4, 5].map((i) => ({ secret: Uint8Array.from({ length: 20 }, (_, k) => (i * 31 + k * 7 + 3) & 255), name: 'user' + i, issuer: 'Site' + i, kind: i === 4 ? 'hotp' : 'totp', algo: 'SHA1', digits: 6, period: 30, counter: i === 4 ? 9 : 0 }));
+    const parts = [accts.slice(0, 2), accts.slice(2, 4), accts.slice(4)].map((a, i) => M.buildMigration(a, { batchSize: 3, batchIndex: i, batchId: 42 }));
+    const m1 = run(['migrate'], {}, [parts[2], parts[0], parts[1]].join('\n') + '\n');
+    const lines = m1.stdout.trim().split('\n');
+    check(g, m1.status === 0 && lines.length === 6 && lines.every((l, i) => C.parseOtpauth(l).issuer === 'Site' + i), 'migrate: 3 phần xáo trộn → 6 dòng otpauth đúng thứ tự');
+    check(g, /unencrypted/.test(m1.stderr), 'migrate: cảnh báo chưa mã hóa trên stderr');
+    const m2 = run(['migrate'], {}, parts[0] + '\n' + parts[2] + '\n');
+    check(g, m2.status === 0 && /part\(s\) 2 of 3/.test(m2.stderr) && m2.stdout.trim().split('\n').length === 4, 'migrate: thiếu phần 2 → cảnh báo, vẫn in 4 dòng');
+    const m3 = run(['migrate', '--format', 'aegis'], {}, parts.join('\n'));
+    check(g, m3.status === 0 && JSON.parse(m3.stdout).db.entries.length === 6, 'migrate --format aegis ra JSON 6 mục');
+    const m4 = run(['migrate', parts[0]]);
+    check(g, m4.status === 2 && !m4.stdout.includes('data='), 'migrate: link qua tham số bị từ chối');
+    const m5 = run(['migrate'], {}, 'otpauth-migration://offline?data=%%%\n');
+    check(g, m5.status === 1 && m5.stdout === '', 'migrate: link hỏng → lỗi, không in gì ra stdout');
+    const m6 = run(['migrate'], {}, parts[0] + '\n' + M.buildMigration(accts.slice(0, 1), { batchSize: 3, batchIndex: 1, batchId: 7 }) + '\n');
+    check(g, m6.status === 1 && m6.stdout === '', 'migrate: hai lần xuất khác nhau → từ chối');
+    const m7 = run(['code'], { GO2FA_SECRET: parts[0] });
+    check(g, m7.status === 1 && /go2fa migrate/.test(m7.stderr), 'code với link migration chỉ sang "go2fa migrate"');
+    const m8 = run(['migrate', '--format', 'nope'], {}, parts[0]);
+    check(g, m8.status === 2, 'migrate --format lạ → 2');
+  }
   const bk = run(['code', '--kind', 'wat'], { GO2FA_SECRET: HS });
   check(g, bk.status === 2, '--kind lạ → mã thoát 2');
   // the counter is never written to disk: run in an empty dir, nothing appears

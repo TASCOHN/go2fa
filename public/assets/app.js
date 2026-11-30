@@ -2,6 +2,7 @@ import * as C from './core.js';
 import { initLang, applyLang, t, lang } from './i18n.js';
 import { initTheme } from './theme.js';
 import { decode as qrDecode } from './qrdecode.js';
+import * as MG from './migrate.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const tpl = $('#cell');
@@ -24,7 +25,8 @@ function makeCell(idx) {
     copyCur: $('.copy-cur', root), copyNxt: $('.copy-nxt', root),
     kindSel: $('.kind', root), ctrBox: $('.ctrbox', root), ctrIn: $('.counter', root), ctrNote: $('.ctr-note', root), hnext: $('.hnext', root),
   };
-  c.input.addEventListener('input', () => onInput(c));
+  c.input.addEventListener('input', () => { upcase(c.input); onInput(c); });
+  c.input.addEventListener('blur', () => upcase(c.input, true));
   c.kindSel.addEventListener('change', () => { syncKind(c); if (c.input.value.trim()) onInput(c); });
   c.ctrIn.addEventListener('input', () => {
     if (!c.parsed || c.parsed.kind !== 'hotp') return;
@@ -71,6 +73,17 @@ function errText(e) {
   return t(code ? key : 'err.PARSE');
 }
 
+// A plain Base32 secret is shown in capitals as you type. Links (otpauth://...) are never touched: their parameter names are case-sensitive.
+function upcase(inp, final) {
+  const v = inp.value;
+  if (!/[a-z]/.test(v) || !/^[A-Za-z0-9\s=-]*$/.test(v)) return;
+  const lo = v.trim().toLowerCase();
+  if (!final && lo && 'otpauth-migration'.startsWith(lo)) return; // may still turn into a link
+  const a = inp.selectionStart, b = inp.selectionEnd;
+  inp.value = v.toUpperCase();
+  try { inp.setSelectionRange(a, b); } catch { /* not supported for this input */ }
+}
+
 function syncKind(c) {
   const k = (c.parsed && c.parsed.kind) || c.kindSel.value;
   c.root.dataset.kind = k;
@@ -82,6 +95,11 @@ async function onInput(c) {
   const v = c.input.value;
   const gen = ++c.gen;
   c.err.classList.remove('on');
+  if (/^\s*otpauth-migration:/i.test(v)) {
+    c.parsed = null; c.step = -1; c.codes.classList.remove('on');
+    if (addMigration(v.trim(), c.err)) c.input.value = '';
+    return;
+  }
   if (!v.trim()) { c.parsed = null; c.step = -1; c.codes.classList.remove('on'); return; }
   try {
     c.parsed = C.parseInput(v, { kind: c.kindSel.value, counter: c.ctrIn.value });
@@ -157,6 +175,7 @@ function tick() {
     c.timer.classList.toggle('low', secs <= 5);
     if (C.stepOf(tt, p.period) !== c.step) refresh(c, false);
   }
+  for (const r of mig.rows) if (r.a.kind !== 'hotp' && C.stepOf(tt, r.a.period) !== r.step) updateRow(r);
   if (pair.p) { if (cells.some((c) => c.parsed === pair.p)) renderPair(); else closePair(); }
 }
 
@@ -184,6 +203,7 @@ function setHide(v) {
   state.hide = v;
   const b = $('#hide'); b.setAttribute('aria-pressed', String(v)); b.textContent = t(v ? 'show' : 'hide');
   cells.forEach(paint);
+  mig.rows.forEach(paintRow);
 }
 function setOld(v) {
   state.old = v;
@@ -195,7 +215,7 @@ function clearAll() {
   $('#chk-in').value = ''; $('#chk-res').textContent = '';
   setOld(false);
   clearTimeout(shortTimer);
-  closePair(); stopCam(); hideMk();
+  closePair(); stopCam(); hideMk(); clearMig();
   $('#qr-res').textContent = '';
 }
 function addB() {
@@ -207,7 +227,7 @@ $('#add').addEventListener('click', addB);
 $('#hide').addEventListener('click', () => setHide(!state.hide));
 $('#oldtoggle').addEventListener('click', () => setOld(!state.old));
 $('#clear').addEventListener('click', clearAll);
-document.addEventListener('visibilitychange', () => { if (document.hidden) { setOld(false); stopCam(); hideMk(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { setOld(false); stopCam(); hideMk(); hideRowQrs(); } });
 
 // ---- check a code
 $('#chk-btn').addEventListener('click', async () => {
@@ -343,6 +363,7 @@ async function decodeSource(src, w, h) {
 function loadScanned(text) {
   const raw = String(text).trim();
   if (!/^otpauth(-migration)?:/i.test(raw)) { qrRes.textContent = t('qr.notlink'); return; }
+  if (/^otpauth-migration:/i.test(raw)) { qrRes.textContent = ''; addMigration(raw, qrRes); return; }
   let c = cells.find((x) => !x.input.value.trim());
   if (!c) { if (cells.length < 2) { addB(); c = cells[1]; } else c = cells[0]; }
   c.input.value = raw;
@@ -371,7 +392,7 @@ document.addEventListener('drop', (e) => {
   e.preventDefault(); handleImage(f);
 });
 
-const cam = { stream: null, timer: 0, busy: false };
+const cam = { stream: null, timer: 0, busy: false, last: '' };
 async function startCam() {
   if (cam.stream) return;
   try {
@@ -390,17 +411,111 @@ async function startCam() {
       cv.width = Math.round(v.videoWidth * k); cv.height = Math.round(v.videoHeight * k);
       cv.getContext('2d', { willReadFrequently: true }).drawImage(v, 0, 0, cv.width, cv.height);
       const text = await decodeCanvas(cv);
-      if (text) { stopCam(); loadScanned(text); }
+      if (text && /^\s*otpauth-migration:/i.test(text)) {
+        if (text !== cam.last) { cam.last = text; addMigration(text.trim(), qrRes); if (!MG.missing(mig.batch).length) stopCam(); } // more parts may follow: keep looking
+      } else if (text) { stopCam(); loadScanned(text); }
     } finally { cam.busy = false; }
   }, 300);
 }
 function stopCam() {
-  clearInterval(cam.timer); cam.timer = 0;
+  clearInterval(cam.timer); cam.timer = 0; cam.last = '';
   if (cam.stream) { cam.stream.getTracks().forEach((tr) => tr.stop()); cam.stream = null; }
   const v = $('#qr-video'); v.srcObject = null; v.hidden = true; $('#qr-stop').hidden = true;
 }
 $('#qr-cam').addEventListener('click', startCam);
 $('#qr-stop').addEventListener('click', () => { stopCam(); qrRes.textContent = ''; });
+
+// ---- import from an authenticator (Google Authenticator export, one or several QR parts)
+const mig = { batch: MG.newBatch(), rows: [], ctr: new Map() };
+function addMigration(raw, errEl) {
+  let fresh;
+  try { fresh = MG.addPart(mig.batch, MG.parseMigration(raw)); } catch (e) {
+    if (errEl) { errEl.textContent = errText(e); if (errEl.classList.contains('err')) errEl.classList.add('on'); }
+    return false;
+  }
+  renderMig(fresh);
+  return true;
+}
+function renderMig(fresh) {
+  const b = mig.batch, accts = MG.accountsOf(b), miss = MG.missing(b);
+  $('#migcard').hidden = false;
+  let msg;
+  if (b.size > 1) msg = miss.length ? t('mig.part', { have: b.parts.size, size: b.size }) + ' ' + t('mig.missing', { list: miss.join(', ') }) : t('mig.done', { size: b.size, n: accts.length });
+  else msg = t('mig.single', { n: accts.length });
+  $('#mig-status').textContent = (fresh ? '' : t('mig.same') + ' ') + msg;
+  const ul = $('#mig-list'); ul.textContent = '';
+  mig.rows = accts.map((a) => makeRow(a, ul));
+  mig.rows.forEach(updateRow);
+}
+function makeRow(a, ul) {
+  const li = document.createElement('li'); li.className = 'migrow';
+  const nm = document.createElement('div'); nm.className = 'migname';
+  const b = document.createElement('b'); b.textContent = a.issuer || a.name || t('mig.noname');
+  const sp = document.createElement('span'); sp.textContent = a.issuer ? a.name : '';
+  nm.append(b, sp);
+  const act = document.createElement('div'); act.className = 'migact';
+  const code = document.createElement('span'); code.className = 'migcode';
+  const cp = document.createElement('button'); cp.type = 'button'; cp.className = 'btn alt sm'; cp.textContent = t('copy');
+  const qb = document.createElement('button'); qb.type = 'button'; qb.className = 'btn alt sm'; qb.textContent = t('mig.showqr');
+  act.append(code, cp);
+  const r = { a, li, code, step: -1, text: '', qb, qr: null, note: null, ctr: mig.ctr.has(a) ? mig.ctr.get(a) : a.counter };
+  if (a.kind === 'hotp') {
+    const nx = document.createElement('button'); nx.type = 'button'; nx.className = 'btn alt sm'; nx.textContent = t('mig.next');
+    nx.addEventListener('click', () => { r.ctr += 1; mig.ctr.set(a, r.ctr); updateRow(r); });
+    act.append(nx);
+    r.note = sp;
+  }
+  act.append(qb);
+  li.append(nm, act);
+  cp.addEventListener('click', async () => {
+    if (!r.text) return;
+    try { await navigator.clipboard.writeText(r.text); cp.textContent = t('copied'); setTimeout(() => { cp.textContent = t('copy'); }, 1500); } catch { $('#mig-status').textContent = t('copyfail'); }
+  });
+  qb.addEventListener('click', () => toggleRowQr(r));
+  ul.appendChild(li);
+  return r;
+}
+async function updateRow(r) {
+  const a = r.a, tt = now();
+  r.step = a.kind === 'hotp' ? -1 : C.stepOf(tt, a.period);
+  const text = a.kind === 'hotp'
+    ? await C.hotpCode(a.secret, r.ctr, { digits: a.digits, algo: a.algo })
+    : await C.code(a.secret, { t: tt, period: a.period, digits: a.digits, algo: a.algo });
+  if (!mig.rows.includes(r)) return;
+  r.text = text; paintRow(r);
+  if (r.note) r.note.textContent = (a.issuer ? a.name + ' · ' : '') + 'HOTP · ' + t('mig.ctr', { n: r.ctr });
+}
+function paintRow(r) { r.code.textContent = state.hide ? '••• •••' : fmt(r.text); }
+async function toggleRowQr(r) {
+  if (r.qr) { r.qr.remove(); r.qr = null; r.qb.textContent = t('mig.showqr'); return; }
+  let svg;
+  try { const Q = await import('./qr.js'); svg = Q.toSvg(Q.encode(MG.otpauthUri(r.a)), { px: 6 }); } catch { $('#mig-status').textContent = t('mk.long'); return; }
+  const wrap = document.createElement('div'); wrap.className = 'migqr';
+  const box = document.createElement('div'); box.className = 'mkqr blur'; box.tabIndex = 0; box.setAttribute('role', 'button');
+  box.innerHTML = svg;
+  const flip = () => box.classList.toggle('blur');
+  box.addEventListener('click', flip);
+  box.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
+  const warn = document.createElement('p'); warn.className = 'note warnnote'; warn.textContent = t('mig.qrwarn');
+  wrap.append(box, warn);
+  r.li.appendChild(wrap); r.qr = wrap; r.qb.textContent = t('mig.hideqr');
+}
+function hideRowQrs() { for (const r of mig.rows) if (r.qr) { r.qr.remove(); r.qr = null; r.qb.textContent = t('mig.showqr'); } }
+function clearMig() {
+  mig.batch = MG.newBatch(); mig.rows = []; mig.ctr = new Map();
+  $('#mig-list').textContent = ''; $('#mig-status').textContent = ''; $('#migcard').hidden = true;
+}
+const FILES = { otpauth: ['go2fa-otpauth.txt', 'text/plain'], aegis: ['go2fa-aegis.json', 'application/json'], bitwarden: ['go2fa-bitwarden.json', 'application/json'], '2fas': ['go2fa-2fas.json', 'application/json'], ente: ['go2fa-ente.txt', 'text/plain'] };
+function download(fmt) {
+  const accts = MG.accountsOf(mig.batch);
+  if (!accts.length || !FILES[fmt]) return;
+  const [name, type] = FILES[fmt];
+  const url = URL.createObjectURL(new Blob([MG.FORMATS[fmt](accts)], { type: type + ';charset=utf-8' }));
+  const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+document.querySelectorAll('#migcard [data-fmt]').forEach((b) => b.addEventListener('click', () => download(b.dataset.fmt)));
+$('#mig-clear').addEventListener('click', clearMig);
 
 function otpauthFor(p) {
   const label = encodeURIComponent(p.label || 'go2fa');
@@ -449,6 +564,7 @@ document.addEventListener('langchange', () => {
   $('#hide').textContent = t(state.hide ? 'show' : 'hide');
   $('#oldtoggle').textContent = t(state.old ? 'old.off' : 'old.on');
   renderClock();
+  if (!$('#migcard').hidden) renderMig(true);
 });
 makeCell(0);
 initLang();

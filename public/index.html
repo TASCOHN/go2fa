@@ -79,6 +79,7 @@
     <video id="qr-video" class="qvideo" playsinline muted hidden></video>
     <p class="note" id="qr-drop" data-i18n="qr.drop">You can also drop an image here, or paste one with Ctrl+V.</p>
     <div class="result" id="qr-res" role="status" aria-live="polite"></div>
+    <p class="note"><span data-i18n="mig.p">Moving from Google Authenticator?</span> <a data-int="/migrate" href="/migrate" data-i18n="mig.guide">Step-by-step guide</a></p>
     <div class="row top8"><button type="button" class="btn alt sm" id="mk-btn" data-i18n="mk.btn">Make QR from the secret above</button></div>
     <div id="mk-box" hidden>
       <div id="mk-svg" class="mkqr blur" tabindex="0" role="button" aria-describedby="mk-hint"></div>
@@ -86,6 +87,22 @@
       <p class="note warnnote" data-i18n="mk.warn">Anyone who sees this QR can generate your codes.</p>
       <div class="row top8"><button type="button" class="btn alt sm" id="mk-hide" data-i18n="mk.hide">Hide QR</button></div>
     </div>
+  </section>
+
+  <section class="card" id="migcard" aria-labelledby="mig-h" hidden>
+    <h2 id="mig-h" data-i18n="mig.h">Import from an authenticator</h2>
+    <div class="result" id="mig-status" role="status" aria-live="polite"></div>
+    <ul class="miglist" id="mig-list"></ul>
+    <h3 class="migsub" data-i18n="mig.exp.h">Save a copy</h3>
+    <p class="note warnnote" data-i18n="mig.exp.warn">These files are not encrypted.</p>
+    <div class="row">
+      <button type="button" class="btn alt sm" data-fmt="otpauth" data-i18n="mig.f.otpauth">otpauth:// list (.txt)</button>
+      <button type="button" class="btn alt sm" data-fmt="aegis" data-i18n="mig.f.aegis">Aegis (.json)</button>
+      <button type="button" class="btn alt sm" data-fmt="bitwarden" data-i18n="mig.f.bitwarden">Bitwarden (.json)</button>
+      <button type="button" class="btn alt sm" data-fmt="2fas" data-i18n="mig.f.2fas">2FAS (.json)</button>
+      <button type="button" class="btn alt sm" data-fmt="ente" data-i18n="mig.f.ente">Ente Auth (.txt)</button>
+    </div>
+    <div class="row top8"><button type="button" class="btn alt sm" id="mig-clear" data-i18n="mig.clear">Clear imported accounts</button></div>
   </section>
 
   <section class="card" aria-labelledby="chk-h">
@@ -107,7 +124,7 @@
   <section class="card cell">
     <h2 class="cell-name"></h2>
     <label class="lbl in-lbl" data-i18n="in.label">Secret (Base32) or otpauth:// link</label>
-    <input type="text" class="secret" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-i18n-ph="in.ph" placeholder="JBSW Y3DP EHPK 3PXP  or  otpauth://totp/…">
+    <input type="text" class="secret" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" data-i18n-ph="in.ph" placeholder="JBSW Y3DP EHPK 3PXP  or  otpauth://totp/…">
     <p class="note" data-i18n="in.note">One secret of your own at a time. Spaces and dashes are fine.</p>
     <div class="row top8 kindrow">
       <label class="lbl kind-lbl" data-i18n="kind.label">Type</label>

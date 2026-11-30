@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const pub = join(root, 'public');
-for (const f of ['core.js', 'qr.js', 'qrdecode.js', 'qrtable.js']) copyFileSync(join(root, 'src', f), join(pub, 'assets', f));
+for (const f of ['core.js', 'qr.js', 'qrdecode.js', 'qrtable.js', 'migrate.js']) copyFileSync(join(root, 'src', f), join(pub, 'assets', f));
 
 const ORIGIN = 'https://go2fa.app';
 const seoTags = (p) => `<link rel="canonical" href="${ORIGIN}${p}">
@@ -72,7 +72,7 @@ const pages = {
     el('h2', 'why.h2e'), el('p', 'why.e'),
   ]],
   privacy: ['priv.title', 'priv.desc', '/privacy', [
-    el('h1', 'priv.h1'), ...['p1', 'p2', 'p3', 'p4', 'p5', 'p6'].map((k) => el('p', 'priv.' + k)),
+    el('h1', 'priv.h1'), ...['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7'].map((k) => el('p', 'priv.' + k)),
   ]],
   about: ['about.title', 'about.desc', '/about', [
     el('h1', 'about.h1'), el('p', 'about.p1'),
@@ -82,6 +82,15 @@ const pages = {
     el('p', 'about.p4'),
     el('p', 'about.dev'),
     `<p><span data-i18n="about.contact">${esc(en['about.contact'])}</span> <a href="mailto:hello@go2fa.app">hello@go2fa.app</a></p>`,
+  ]],
+  migrate: ['mg.title', 'mg.desc', '/migrate', [
+    el('h1', 'mg.h1'), el('p', 'mg.p1', 'class="lead"'),
+    el('h2', 'mg.h2a'), `<ol class="steps">${['s1', 's2', 's3', 's4'].map((k) => el('li', 'mg.' + k)).join('')}</ol>`,
+    el('h2', 'mg.h2b'), `<ul class="plain">${['b1', 'b2', 'b3'].map((k) => el('li', 'mg.' + k)).join('')}</ul>`,
+    el('h2', 'mg.h2c'), `<ul class="plain">${['c1', 'c2', 'c3', 'c4', 'c5'].map((k) => el('li', 'mg.' + k)).join('')}</ul>`,
+    el('p', 'mg.note', 'class="small muted"'),
+    el('h2', 'mg.h2d'), el('p', 'mg.d'),
+    `<p><a class="btn" data-int="/" href="/" data-i18n="mg.cta">${esc(en['mg.cta'])}</a></p>`,
   ]],
   404: ['nf.title', 'nf.title', '/404', [
     el('h1', 'nf.h1'), el('p', 'nf.p'), `<p><a data-int="/" href="/" data-i18n="nf.home">${esc(en['nf.home'])}</a></p>`,
@@ -106,7 +115,7 @@ const files = list.filter((p) => !skip.has(p.slice(pub.length + 1).replace(/\\/g
 const h = createHash('sha256');
 for (const f of files.sort()) { h.update(f.slice(pub.length)); h.update(readFileSync(f)); }
 const ver = h.digest('hex').slice(0, 10);
-const urls = ['/', '/why', '/privacy', '/about', ...files
+const urls = ['/', '/why', '/privacy', '/about', '/migrate', ...files
   .map((p) => p.slice(pub.length).replace(/\\/g, '/'))
   .filter((u) => u.startsWith('/assets/') || u === '/manifest.webmanifest')];
 const sw = readFileSync(join(root, 'src/sw.js'), 'utf8').replace('__VERSION__', ver).replace('__URLS__', JSON.stringify(urls));

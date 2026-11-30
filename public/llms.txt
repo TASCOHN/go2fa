@@ -6,6 +6,7 @@
 - [2FA code generator](https://go2fa.app/): the tool. Current and next code, countdown, device clock check, "check a code" (tells which 30-second window a rejected code belongs to), works offline.
 - [Why you can trust it](https://go2fa.app/why): how to verify in the browser Network tab that no secret leaves your device; the Content-Security-Policy.
 - [Privacy](https://go2fa.app/privacy): no cookies, no analytics, no storage of secrets or codes.
+- [Move from Google Authenticator](https://go2fa.app/migrate): decode the export QR codes (several parts, any order) in the browser, then save an otpauth list or Aegis, Bitwarden, 2FAS or Ente files. Nothing is uploaded.
 - [About](https://go2fa.app/about): purpose, same house as Key Atlas (https://keyatlas.vngroundtruth.com), and what the tool will not do.
 
 ## Developers and AI assistants

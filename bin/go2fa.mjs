@@ -3,6 +3,7 @@
 // (arguments end up in shell history and process lists). Nothing is sent anywhere.
 import { readFileSync } from 'node:fs';
 import * as C from '../src/core.js';
+import * as MG from '../src/migrate.js';
 import { selftest } from '../src/selftest.js';
 
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
@@ -11,6 +12,7 @@ const HELP = `go2fa ${pkg.version} - local TOTP codes. For your own accounts onl
 Usage
   go2fa code  [--next] [--kind totp|hotp|steam] [--counter N] [--digits 6|7|8] [--period N] [--algo SHA1|SHA256|SHA512]
   go2fa check <code>   [--kind totp|steam] [--digits ...] [--period N] [--algo ...]
+  go2fa migrate [--format otpauth|aegis|bitwarden|2fas|ente]
   go2fa selftest
   go2fa --help | --version
 
@@ -21,6 +23,10 @@ or from stdin (a hidden prompt when run in a terminal). It is never accepted as 
 One secret at a time: lists and "id|password|2fa" lines are refused.
 HOTP (counter-based): give --kind hotp --counter N, or an otpauth://hotp/ link (its counter is used). --next adds 1.
 The counter is never saved: go2fa prints the code and forgets the number. Keep your own count.
+Move accounts out of Google Authenticator: pipe the otpauth-migration:// link(s) (one per line, any order) to
+  go2fa migrate > accounts.txt      (or GO2FA_SECRET for a single link)
+It prints the accounts as an otpauth:// list (--format picks Aegis / Bitwarden / 2FAS JSON or Ente text). stdout is
+unencrypted secrets: redirect it only to a place you trust and delete it after importing. Missing parts are reported on stderr.
 Steam Guard: --kind steam, or an otpauth link with issuer Steam / encoder=steam / otpauth://steam/.
 `;
 
@@ -30,7 +36,9 @@ const MSG = {
   TOO_SHORT: (e) => `Too short for a secret (${e.detail} characters; real ones have 16 or more).`,
   PIPE: 'This looks like a list or an "id|password|2fa" line. go2fa handles only your own single secret.',
   MULTILINE: 'This looks like a list. go2fa handles only your own single secret.',
-  MIGRATION: 'otpauth-migration:// links are not supported yet.',
+  MIGRATION: 'This is a Google Authenticator export link. Use: go2fa migrate',
+  BAD_MIGRATION: 'Could not read this Google Authenticator export. The link may be cut off.',
+  OTHER_BATCH: 'These links belong to different exports. Pipe only the QR parts of one export.',
   BAD_URI: 'This otpauth:// link is not valid.',
   UNSUPPORTED: 'Only totp, hotp and steam links are supported.',
   BAD_ALGO: 'Unsupported algorithm.',
@@ -45,7 +53,7 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--next') o.next = true;
-    else if (a === '--digits' || a === '--period' || a === '--algo' || a === '--kind' || a === '--counter') {
+    else if (a === '--format' || a === '--digits' || a === '--period' || a === '--algo' || a === '--kind' || a === '--counter') {
       const v = argv[++i];
       if (v === undefined) fail(`${a} needs a value.`, 2);
       o[a.slice(2)] = v;
@@ -101,6 +109,22 @@ async function main() {
     for (const l of r.lines) process.stdout.write(l + '\n');
     process.stdout.write(`match ${r.ok}/${r.total}\n`);
     process.exit(r.ok === r.total ? 0 : 1);
+  }
+
+  if (cmd === 'migrate') {
+    if (o._.length) fail('The link is never accepted as an argument. Pipe it to stdin. See --help.', 2);
+    const fmt = (o.format || 'otpauth').toLowerCase();
+    if (!MG.FORMATS[fmt]) fail('--format must be otpauth, aegis, bitwarden, 2fas or ente.', 2);
+    const links = (await readSecret()).split(/\s+/).filter(Boolean);
+    if (!links.length) fail('No link given. Pipe the otpauth-migration:// link(s) to stdin.');
+    const batch = MG.newBatch();
+    try { for (const l of links) MG.addPart(batch, MG.parseMigration(l)); } catch (e) { fail(explain(e)); }
+    const miss = MG.missing(batch);
+    if (miss.length) process.stderr.write(`warning: part(s) ${miss.join(', ')} of ${batch.size} are missing; output is incomplete.\n`);
+    const accts = MG.accountsOf(batch);
+    process.stdout.write(MG.FORMATS[fmt](accts));
+    process.stderr.write(`(${accts.length} account(s); unencrypted secrets on stdout)\n`);
+    return;
   }
 
   if (cmd === 'code' || cmd === 'check') {

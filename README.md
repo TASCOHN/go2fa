@@ -33,6 +33,8 @@ npx go2fa code
 
 Options: `--digits 6|7|8`, `--period N`, `--algo SHA1|SHA256|SHA512`, `--kind totp|hotp|steam`, `--counter N` (HOTP; `--next` adds 1). HOTP counters are never saved: go2fa prints the code and forgets the number. Steam Guard codes (5 characters) work with `--kind steam` or an `otpauth://steam/` link. An `otpauth://totp/...` link works instead of a bare Base32 secret and carries its own settings.
 
+Moving out of Google Authenticator: `go2fa migrate` reads one or more `otpauth-migration://` links from stdin (one per line, any order) and prints an `otpauth://` list (`--format aegis|bitwarden|2fas|ente` for the other files). The output is unencrypted secrets: redirect it only somewhere you trust and delete it after importing. The web page https://go2fa.app/migrate does the same in the browser.
+
 ## MCP server (stdio, local)
 
 An AI assistant can ask for a code **by label**. The server never returns a secret and never accepts one as a tool argument.

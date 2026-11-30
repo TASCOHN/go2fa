@@ -141,3 +141,15 @@ pre.csp { font: 13px/20px var(--mono); background: var(--raised); border: 1px so
 .mkqr svg { width: 240px; max-width: 100%; height: auto; }
 .mkqr:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 [hidden] { display: none !important; }
+
+/* goi 1.3: nhap tu authenticator */
+.migsub { font-size: 15px; margin: var(--s2) 0 var(--s1); }
+.miglist { list-style: none; margin: var(--s1) 0 0; padding: 0; display: grid; gap: var(--s1); }
+.migrow { display: grid; grid-template-columns: 1fr auto; gap: 4px var(--s1); align-items: center; padding: var(--s1); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--raised); }
+.migname { overflow-wrap: anywhere; }
+.migname b { display: block; }
+.migname span { color: var(--muted); font-size: 14px; }
+.migcode { font: 600 22px/28px var(--mono); letter-spacing: .08em; }
+.migact { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.migrow .migqr { grid-column: 1 / -1; justify-self: start; }
+.migact { align-items: center; }
