@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why you can trust this page | go2fa</title>
+<meta name="description" content="How go2fa works, and how to check for yourself that your 2FA secret never leaves your browser.">
+<meta name="theme-color" content="#FAF8F5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#16181C" media="(prefers-color-scheme: dark)">
+<meta name="referrer" content="no-referrer">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/style.css">
+</head>
+<body data-title="why.title" data-desc="why.desc">
+<a class="skip" href="#main" data-i18n="skip">Skip to content</a>
+<header class="top"><div class="wrap">
+  <a class="brand" href="/"><img src="/assets/icon.svg" width="28" height="28" alt=""> go2fa</a>
+  <nav class="top" aria-label="Main">
+    <a data-int="/why" href="/why" data-i18n="nav.why" aria-current="page">Why trust it</a>
+    <a data-int="/privacy" href="/privacy" data-i18n="nav.privacy">Privacy</a>
+    <a data-int="/about" href="/about" data-i18n="nav.about">About</a>
+    <button type="button" class="linkbtn" id="lang-switch" lang="vi">Tiếng Việt</button>
+  </nav>
+</div></header>
+<main id="main"><div class="wrap">
+<h1 data-i18n="why.h1">Why you can trust this page</h1>
+<p class="lead" data-i18n="why.p1">You are pasting something sensitive, so do not take our word for it. Check it.</p>
+<h2 data-i18n="why.h2a">What it does</h2>
+<p data-i18n="why.a">The page reads your secret, decodes it, and computes the one-time code with your browser’s built-in crypto (WebCrypto, HMAC). The code is the same one your authenticator app would show. There is no server step.</p>
+<h2 id="verify" data-i18n="why.h2b">Check it yourself (1 minute)</h2>
+<ol class="steps"><li data-i18n="why.b1">Open this page, then open DevTools (F12) and go to the Network tab.</li><li data-i18n="why.b2">Paste a demo secret such as JBSWY3DPEHPK3PXP into the box.</li><li data-i18n="why.b3">Look at the list. The only request after the page loads is /time (it returns the server clock so we can warn you if your clock is off). It carries no secret. Nothing else appears.</li><li data-i18n="why.b4">Turn off your network and reload. The page still works, because it runs from your device.</li></ol>
+<h2 data-i18n="why.h2c">What the browser is told to enforce</h2>
+<p data-i18n="why.c">The page ships a strict Content-Security-Policy: scripts, styles, images and connections only from this site itself; no frames; no plugins. A script from anywhere else cannot run, and the page cannot send data to any other host.</p>
+<pre class="csp">Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'
+Referrer-Policy: no-referrer
+X-Content-Type-Options: nosniff</pre>
+<h2 data-i18n="why.h2d">Source code</h2>
+<p data-i18n="why.d">MIT licensed. The core is one file of plain JavaScript using WebCrypto, no libraries. The public repository link will be added here when it is published.</p>
+<h2 data-i18n="why.h2e">What it will not do</h2>
+<p data-i18n="why.e">It does not accept lists of accounts, does not check whether accounts are alive, and has no links or URLs that contain a secret. See About.</p>
+</div></main>
+<footer><div class="wrap">
+  <div><span data-i18n="foot.house">Same house as</span> <a href="https://keyatlas.vngroundtruth.com" rel="noopener">Key Atlas</a> · MIT · <span data-i18n="foot.own">For your own accounts only.</span></div>
+  <div><a data-int="/" href="/">go2fa</a> · <a data-int="/why" href="/why" data-i18n="nav.why">Why trust it</a> · <a data-int="/privacy" href="/privacy" data-i18n="nav.privacy">Privacy</a> · <a data-int="/about" href="/about" data-i18n="nav.about">About</a></div>
+</div></footer>
+<script type="module" src="/assets/page.js"></script>
+</body>
+</html>

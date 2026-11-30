@@ -1,0 +1,21 @@
+// go2fa service worker: precache the shipped files, cache-first. /time is network-only. Never stores user input.
+const V = 'go2fa-__VERSION__';
+const URLS = __URLS__;
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(V).then((c) => c.addAll(URLS.map((u) => new Request(u, { cache: 'reload' })))));
+});
+self.addEventListener('activate', (e) => {
+  e.waitUntil(
+    caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('go2fa-') && k !== V).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim()),
+  );
+});
+self.addEventListener('fetch', (e) => {
+  const r = e.request;
+  const u = new URL(r.url);
+  if (r.method !== 'GET' || u.origin !== location.origin || u.pathname === '/time') return; // network only
+  e.respondWith(
+    caches.match(r, { ignoreSearch: true }).then((hit) => hit || fetch(r).catch(() => caches.match('/'))),
+  );
+});

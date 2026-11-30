@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2FA code generator — get your TOTP code locally | go2fa</title>
+<meta name="description" content="Free 2FA code generator that runs in your browser. Paste your own Base32 secret or otpauth:// link and get the TOTP code. Nothing is sent, nothing is stored.">
+<meta name="theme-color" content="#FAF8F5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#16181C" media="(prefers-color-scheme: dark)">
+<meta name="referrer" content="no-referrer">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/style.css">
+</head>
+<body data-title="doc.title" data-desc="doc.desc">
+<a class="skip" href="#main" data-i18n="skip">Skip to content</a>
+<header class="top"><div class="wrap">
+  <a class="brand" href="/"><img src="/assets/icon.svg" width="28" height="28" alt=""> go2fa</a>
+  <nav class="top" aria-label="Main">
+    <a data-int="/why" href="/why" data-i18n="nav.why">Why trust it</a>
+    <a data-int="/privacy" href="/privacy" data-i18n="nav.privacy">Privacy</a>
+    <a data-int="/about" href="/about" data-i18n="nav.about">About</a>
+    <button type="button" class="linkbtn" id="lang-switch" lang="vi">Tiếng Việt</button>
+  </nav>
+</div></header>
+
+<main id="main"><div class="wrap">
+  <h1 data-i18n="h1">2FA code generator</h1>
+  <p class="lead" data-i18n="sub">Paste your own secret and get the 6-digit code. It is computed inside this tab. Nothing is sent. Nothing is stored. Close the tab and it is gone.</p>
+  <a class="chip" id="offline" data-int="/why#verify" href="/why#verify" data-i18n="offline">Offline-ready · no secret is sent</a>
+
+  <div id="cells"></div>
+
+  <div class="toolbar">
+    <button type="button" class="btn alt sm" id="add" data-i18n="add">+ Second account</button>
+    <button type="button" class="btn alt sm" id="hide" aria-pressed="false" data-i18n="hide">Hide codes</button>
+    <button type="button" class="btn alt sm" id="oldtoggle" aria-pressed="false" data-i18n="old.on">Show last 3 codes</button>
+    <button type="button" class="btn alt sm" id="clear" data-i18n="clear">Clear everything</button>
+  </div>
+
+  <div class="opts">
+    <label><input type="checkbox" id="autocopy"> <span data-i18n="opt.autocopy">Copy the code automatically when it appears</span></label>
+    <label><input type="checkbox" id="wipe" checked> <span data-i18n="opt.wipe">Try to clear the clipboard 30 s after copying (browsers may refuse)</span></label>
+  </div>
+
+  <div class="status" id="clock" role="status" aria-live="polite" data-i18n="clock.checking">Checking device clock…</div>
+  <p><button type="button" class="btn alt sm" id="usetime" hidden data-i18n="clock.use">Use server time</button></p>
+
+  <section class="card" aria-labelledby="chk-h">
+    <h2 id="chk-h" data-i18n="chk.h">Check a code</h2>
+    <p class="small muted" data-i18n="chk.p">A code was rejected? Paste it here. We tell you which 30-second window it belongs to, and how far your device clock is off.</p>
+    <label class="lbl" for="chk-in" data-i18n="chk.in">Code (6–8 digits)</label>
+    <input type="text" id="chk-in" name="chk-code" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="8" pattern="[0-9]*">
+    <div class="row top8">
+      <select id="chk-which" name="chk-which" aria-label="Check against" data-i18n-label="chk.which" hidden></select>
+      <button type="button" class="btn" id="chk-btn" data-i18n="chk.btn">Check</button>
+    </div>
+    <div class="result" id="chk-res" role="status" aria-live="polite"></div>
+  </section>
+
+  <p class="hint" data-i18n="kbd">Shortcuts (when focus is not in a text box): C copy · N copy next · H hide · D old codes · 2 account B · Esc clear all.</p>
+</div></main>
+
+<template id="cell">
+  <section class="card cell">
+    <h2 class="cell-name"></h2>
+    <label class="lbl in-lbl" data-i18n="in.label">Secret (Base32) or otpauth:// link</label>
+    <input type="text" class="secret" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-i18n-ph="in.ph" placeholder="JBSW Y3DP EHPK 3PXP  or  otpauth://totp/…">
+    <p class="note" data-i18n="in.note">One secret of your own at a time. Spaces and dashes are fine.</p>
+    <div class="err" role="alert"></div>
+    <div class="codes">
+      <p class="lblrow" data-i18n="code.now">Current code</p>
+      <div class="big">
+        <div class="digits cur" aria-live="off"></div>
+        <button type="button" class="btn copy-cur" data-i18n="copy">Copy</button>
+        <div class="timer"><svg class="ring" viewBox="0 0 36 36" aria-hidden="true"><circle class="bg" cx="18" cy="18" r="15"/><circle class="fg" cx="18" cy="18" r="15" stroke-dasharray="94.25" stroke-dashoffset="0"/></svg><span class="left"></span></div>
+      </div>
+      <p class="lblrow" data-i18n="code.next">Next code</p>
+      <div class="big"><div class="digits mid nxt"></div><button type="button" class="btn alt sm copy-nxt" data-i18n="copy">Copy</button></div>
+      <div class="old"><span class="why" data-i18n="old.label">Already expired · the server may still accept it</span><div class="olist"></div></div>
+      <span class="sr copied-msg" role="status" aria-live="polite"></span>
+      <div class="row top8"><button type="button" class="btn alt sm remove" hidden data-i18n="remove">Remove account B</button></div>
+    </div>
+  </section>
+</template>
+
+<div class="banner" id="banner" role="status"><span data-i18n="update">A new version is ready.</span><button type="button" class="btn sm" id="reload" data-i18n="reload">Reload</button></div>
+
+<footer><div class="wrap">
+  <div><span data-i18n="foot.house">Same house as</span> <a href="https://keyatlas.vngroundtruth.com" rel="noopener">Key Atlas</a> · MIT · <span data-i18n="foot.own">For your own accounts only.</span></div>
+  <div><a data-int="/why" href="/why" data-i18n="nav.why">Why trust it</a> · <a data-int="/privacy" href="/privacy" data-i18n="nav.privacy">Privacy</a> · <a data-int="/about" href="/about" data-i18n="nav.about">About</a></div>
+</div></footer>
+<script type="module" src="/assets/app.js"></script>
+</body>
+</html>

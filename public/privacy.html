@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy | go2fa</title>
+<meta name="description" content="go2fa privacy: no cookies, no tracking, no analytics, no storage of secrets or codes.">
+<meta name="theme-color" content="#FAF8F5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#16181C" media="(prefers-color-scheme: dark)">
+<meta name="referrer" content="no-referrer">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/style.css">
+</head>
+<body data-title="priv.title" data-desc="priv.desc">
+<a class="skip" href="#main" data-i18n="skip">Skip to content</a>
+<header class="top"><div class="wrap">
+  <a class="brand" href="/"><img src="/assets/icon.svg" width="28" height="28" alt=""> go2fa</a>
+  <nav class="top" aria-label="Main">
+    <a data-int="/why" href="/why" data-i18n="nav.why">Why trust it</a>
+    <a data-int="/privacy" href="/privacy" data-i18n="nav.privacy" aria-current="page">Privacy</a>
+    <a data-int="/about" href="/about" data-i18n="nav.about">About</a>
+    <button type="button" class="linkbtn" id="lang-switch" lang="vi">Tiếng Việt</button>
+  </nav>
+</div></header>
+<main id="main"><div class="wrap">
+<h1 data-i18n="priv.h1">Privacy</h1>
+<p data-i18n="priv.p1">Secrets and codes: computed in your browser memory only. Never sent to us or anyone. Never written to localStorage, IndexedDB or cookies. Close the tab and they are gone.</p>
+<p data-i18n="priv.p2">No cookies. No analytics scripts. No third-party scripts, fonts or images. No ads.</p>
+<p data-i18n="priv.p3">Language: chosen from the ?lang= address or your browser’s language list. Not stored.</p>
+<p data-i18n="priv.p4">Server side: the site is hosted on Cloudflare Pages. Like any web host, Cloudflare sees the standard request data (IP address, page address, browser type) at its edge. We read only aggregate traffic numbers from Cloudflare. Your secret is not part of any request.</p>
+<p data-i18n="priv.p5">Offline copy: once loaded, a service worker keeps the page files in your browser so it works offline. It never stores a secret.</p>
+</div></main>
+<footer><div class="wrap">
+  <div><span data-i18n="foot.house">Same house as</span> <a href="https://keyatlas.vngroundtruth.com" rel="noopener">Key Atlas</a> · MIT · <span data-i18n="foot.own">For your own accounts only.</span></div>
+  <div><a data-int="/" href="/">go2fa</a> · <a data-int="/why" href="/why" data-i18n="nav.why">Why trust it</a> · <a data-int="/privacy" href="/privacy" data-i18n="nav.privacy">Privacy</a> · <a data-int="/about" href="/about" data-i18n="nav.about">About</a></div>
+</div></footer>
+<script type="module" src="/assets/page.js"></script>
+</body>
+</html>
