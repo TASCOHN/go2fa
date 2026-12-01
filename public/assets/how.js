@@ -20,7 +20,7 @@ function paint(tr, now) {
   $('#hw-chex').textContent = tr.counterHex;
   $('#hw-mac').textContent = tr.mac;
   marked($('#hw-mac'), tr.mac, tr.offset * 2, 8);
-  $('#hw-s4').textContent = t('hw.s4.p', { off: tr.offset.toString(16) + ' = ' + tr.offset });
+  $('#hw-s4').textContent = t('hw.s4.p', { off: tr.offset > 9 ? tr.offset.toString(16) + ' = ' + tr.offset : String(tr.offset) });
   $('#hw-win').textContent = tr.window;
   $('#hw-bin').textContent = `0x${tr.window} & 0x7fffffff = 0x${tr.binHex} = ${tr.bin}`;
   $('#hw-mod').textContent = `${tr.bin} mod 1000000 = ${tr.bin % 1000000}`;
