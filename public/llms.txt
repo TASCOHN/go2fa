@@ -7,6 +7,8 @@
 - [Why you can trust it](https://go2fa.app/why): how to verify in the browser Network tab that no secret leaves your device; the Content-Security-Policy.
 - [Privacy](https://go2fa.app/privacy): no cookies, no analytics, no storage of secrets or codes.
 - [Move from Google Authenticator](https://go2fa.app/migrate): decode the export QR codes (several parts, any order) in the browser, then save an otpauth list or Aegis, Bitwarden, 2FAS or Ente files. Nothing is uploaded.
+- [How a 2FA code is made](https://go2fa.app/how-it-works): TOTP step by step with real numbers computed live in the browser: time to counter, HMAC, dynamic truncation, six digits (RFC 4226 / RFC 6238).
+- [Developer tools](https://go2fa.app/dev): compute a TOTP/HOTP/Steam code for any timestamp and see each intermediate value, run the RFC 4226 and RFC 6238 test vectors in the page, generate a random secret with its otpauth:// link and QR. Nothing is sent.
 - [About](https://go2fa.app/about): purpose, same house as Key Atlas (https://keyatlas.vngroundtruth.com), and what the tool will not do.
 
 ## Developers and AI assistants

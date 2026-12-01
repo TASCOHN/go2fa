@@ -36,7 +36,7 @@
   ],
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "node test/test.mjs && node test/migrate.test.mjs && node test/qr.test.mjs && node test/qrdecode.test.mjs && node test/cli.test.mjs",
+    "test": "node test/test.mjs && node test/migrate.test.mjs && node test/dev.test.mjs && node test/qr.test.mjs && node test/qrdecode.test.mjs && node test/cli.test.mjs",
     "dev": "node scripts/dev.mjs"
   },
   "devDependencies": {

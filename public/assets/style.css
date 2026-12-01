@@ -153,3 +153,17 @@ pre.csp { font: 13px/20px var(--mono); background: var(--raised); border: 1px so
 .migact { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .migrow .migqr { grid-column: 1 / -1; justify-self: start; }
 .migact { align-items: center; }
+
+/* goi 1.2: dev tools + how it works */
+.dvgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--s2); margin: var(--s2) 0; }
+.dvgrid input, .dvgrid select { width: 100%; }
+.dvout { display: grid; grid-template-columns: minmax(120px, 220px) 1fr; gap: 6px var(--s2); margin: var(--s2) 0 0; }
+.dvout dt { color: var(--muted); font-size: 14px; line-height: 24px; }
+.dvout dd { margin: 0; font: 400 15px/24px var(--mono); overflow-wrap: anywhere; word-break: break-all; }
+.dvout dd.big { font-size: 26px; font-weight: 700; letter-spacing: .08em; }
+.hex { font: 400 15px/24px var(--mono); overflow-wrap: anywhere; word-break: break-all; margin: var(--s1) 0 0; }
+mark { background: color-mix(in srgb, var(--accent) 28%, transparent); color: inherit; border-radius: 3px; padding: 0 2px; }
+.hwstep .digits { margin: var(--s1) 0 0; }
+.hwstep h2 { text-transform: none; letter-spacing: 0; font-size: 16px; line-height: 24px; color: var(--ink); }
+h3 { font-size: 17px; line-height: 24px; margin: var(--s3) 0 4px; }
+@media (max-width: 560px) { .dvout { grid-template-columns: 1fr; } .dvout dt { margin-top: 6px; } }

@@ -62,13 +62,18 @@ async function hmacKey(bytes, algo) {
 }
 
 // HOTP with an 8-byte big-endian counter. BigInt: counters pass 2^32 for far-future timestamps.
-async function truncated(bytes, counter, algo) {
+async function macOf(bytes, counter, algo) {
   const key = await hmacKey(bytes, algo);
   const buf = new ArrayBuffer(8);
   new DataView(buf).setBigUint64(0, BigInt(counter), false);
-  const mac = new Uint8Array(await crypto.subtle.sign('HMAC', key, buf));
+  return new Uint8Array(await crypto.subtle.sign('HMAC', key, buf));
+}
+function cut(mac) {
   const o = mac[mac.length - 1] & 15;
   return ((mac[o] & 0x7f) << 24) | (mac[o + 1] << 16) | (mac[o + 2] << 8) | mac[o + 3]; // 31-bit dynamic truncation
+}
+async function truncated(bytes, counter, algo) {
+  return cut(await macOf(bytes, counter, algo));
 }
 export async function hotp(bytes, counter, { digits = 6, algo = 'SHA1', kind = 'totp' } = {}) {
   const bin = await truncated(bytes, counter, algo);
@@ -98,6 +103,23 @@ export async function code(secret, { t = Date.now(), period = 30, digits = 6, al
 // Counter-based code (HOTP, RFC 4226). The counter is the caller's; nothing here remembers it.
 export async function hotpCode(secret, counter, { digits = 6, algo = 'SHA1' } = {}) {
   return hotp(toBytes(secret), counter, { digits, algo });
+}
+
+// trace(secret, opts): every intermediate value of one code, for people who want to see the algorithm.
+// Pass {counter} for HOTP, otherwise the counter is floor(t / period). The code equals code()/hotpCode() for the same input.
+export async function trace(secret, { t = Date.now(), period = 30, digits = 6, algo = 'SHA1', kind = 'totp', counter } = {}) {
+  const bytes = toBytes(secret);
+  const c = counter === undefined ? stepOf(t, period) : counter;
+  const mac = await macOf(bytes, c, algo);
+  const offset = mac[mac.length - 1] & 15;
+  const bin = cut(mac);
+  const hx = (u) => [...u].map((b) => b.toString(16).padStart(2, '0')).join('');
+  const out = kind === 'steam' ? steamFormat(bin) : String(bin % 10 ** digits).padStart(digits, '0');
+  return {
+    counter: BigInt(c).toString(), counterHex: BigInt(c).toString(16).padStart(16, '0'),
+    mac: hx(mac), macBytes: mac.length, offset, window: hx(mac.slice(offset, offset + 4)),
+    bin, binHex: bin.toString(16).padStart(8, '0'), code: out, algo, digits: kind === 'steam' ? 5 : digits, kind,
+  };
 }
 
 // Two consecutive codes (period N and N+1) for services that ask for two (AWS MFA resync).

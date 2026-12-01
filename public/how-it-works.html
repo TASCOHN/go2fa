@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How a 2FA code is made: TOTP step by step | go2fa</title>
+<meta name="description" content="The six-digit code from an authenticator app explained with real numbers: time to counter, HMAC, dynamic truncation, modulo. Computed live in your browser from a demo secret.">
+<meta name="theme-color" content="#FAF8F5" media="(prefers-color-scheme: light)" data-m="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#16181C" media="(prefers-color-scheme: dark)" data-m="(prefers-color-scheme: dark)">
+<meta name="referrer" content="no-referrer">
+<link rel="canonical" href="https://go2fa.app/how-it-works">
+<link rel="alternate" hreflang="en" href="https://go2fa.app/how-it-works">
+<link rel="alternate" hreflang="vi" href="https://go2fa.app/how-it-works?lang=vi">
+<link rel="alternate" hreflang="x-default" href="https://go2fa.app/how-it-works">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Article","headline":"How a 2FA code is made","description":"The six-digit code from an authenticator app explained with real numbers: time to counter, HMAC, dynamic truncation, modulo. Computed live in your browser from a demo secret.","inLanguage":"en","datePublished":"2026-12-01","dateModified":"2026-12-01","mainEntityOfPage":"https://go2fa.app/how-it-works","author":{"@type":"Organization","name":"go2fa","url":"https://go2fa.app/"},"publisher":{"@type":"Organization","name":"go2fa","url":"https://go2fa.app/"}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Why does the code change every 30 seconds?","acceptedAnswer":{"@type":"Answer","text":"Because the counter is the clock divided by 30 seconds. A new counter gives a completely different HMAC, so a completely different code."}},{"@type":"Question","name":"How do the server and the phone agree without talking?","acceptedAnswer":{"@type":"Answer","text":"They share the secret once, when you scan the QR code. After that each side only needs the time, and both have it."}},{"@type":"Question","name":"Why can a correct secret still give a rejected code?","acceptedAnswer":{"@type":"Answer","text":"The clock is off. If the phone differs from the server by more than about 30 seconds, the counters differ. Turn on automatic time. The main tool’s “Check a code” shows how far off you are."}},{"@type":"Question","name":"Is it safe to compute a code in a web page?","acceptedAnswer":{"@type":"Answer","text":"The math is the same as in any app. What matters is where the secret goes. This page makes no request except one for the time, and you can check that in your browser’s Network tab."}}]}]}</script>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="stylesheet" href="/assets/style.css">
+</head>
+<body data-title="hw.title" data-desc="hw.desc">
+<a class="skip" href="#main" data-i18n="skip">Skip to content</a>
+<header class="top"><div class="wrap">
+  <a class="brand" href="/"><img src="/assets/icon.svg" width="28" height="28" alt=""> go2fa</a>
+  <nav class="top" aria-label="Main">
+    <a data-int="/why" href="/why" data-i18n="nav.why">Why trust it</a>
+    <a data-int="/privacy" href="/privacy" data-i18n="nav.privacy">Privacy</a>
+    <a data-int="/about" href="/about" data-i18n="nav.about">About</a>
+    <button type="button" class="linkbtn" id="theme-switch">Auto</button>
+    <button type="button" class="linkbtn" id="lang-switch" lang="vi">Tiếng Việt</button>
+  </nav>
+</div></header>
+<main id="main"><div class="wrap">
+<h1 data-i18n="hw.h1">How a 2FA code is made</h1>
+<p class="lead" data-i18n="hw.p1">The six digits are not random and not fetched from anywhere. Your phone and the website share a secret, and both compute the same thing from the clock. Below, a demo secret runs through the real algorithm (RFC 6238, built on RFC 4226), live, in this tab.</p>
+<p class="small"><span data-i18n="hw.demo">Demo secret (public, from the RFC test vectors; never use it for an account)</span>: <code>GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ</code></p>
+<section class="card hwstep"><h2 data-i18n="hw.s1.h">1. Time becomes a counter</h2><p class="small" data-i18n="hw.s1.p">Take the Unix time in seconds and divide by the period (30 s), rounding down. Every 30 seconds the counter goes up by one. That is why the code changes.</p>
+<dl class="dvout"><dt data-i18n="hw.t">Unix time</dt><dd class="hex" id="hw-t"></dd><dt data-i18n="hw.c">Counter</dt><dd class="hex" id="hw-c"></dd></dl><p class="small muted" id="hw-left" aria-live="off"></p></section>
+<section class="card hwstep"><h2 data-i18n="hw.s2.h">2. The counter becomes 8 bytes</h2><p class="small" data-i18n="hw.s2.p">The counter is written as a 64-bit big-endian number. These are the bytes that get signed.</p><p class="hex" id="hw-chex"></p></section>
+<section class="card hwstep"><h2 data-i18n="hw.s3.h">3. HMAC with the secret</h2><p class="small" data-i18n="hw.s3.p">The 8 bytes are signed with HMAC-SHA1, using the secret as the key. Only someone who knows the secret gets this result. It is 20 bytes long.</p><p class="hex" id="hw-mac"></p></section>
+<section class="card hwstep"><h2 data-i18n="hw.s4.h">4. Dynamic truncation</h2><p class="small" id="hw-s4">The last hex digit of the HMAC (here …) says where to start. The 4 bytes from there, with the top bit cleared, make a 31-bit number.</p><p class="hex" id="hw-win"></p><p class="hex" id="hw-bin"></p></section>
+<section class="card hwstep"><h2 data-i18n="hw.s5.h">5. Keep the last six digits</h2><p class="small" data-i18n="hw.s5.p">The number is divided by 1,000,000. The remainder, padded with zeros to six digits, is the code.</p><p class="hex" id="hw-mod"></p><p class="digits" id="hw-code"></p></section>
+<h2 data-i18n="hw.faq.h">Questions</h2>
+<h3 data-i18n="hw.q1">Why does the code change every 30 seconds?</h3>
+<p data-i18n="hw.a1">Because the counter is the clock divided by 30 seconds. A new counter gives a completely different HMAC, so a completely different code.</p>
+<h3 data-i18n="hw.q2">How do the server and the phone agree without talking?</h3>
+<p data-i18n="hw.a2">They share the secret once, when you scan the QR code. After that each side only needs the time, and both have it.</p>
+<h3 data-i18n="hw.q3">Why can a correct secret still give a rejected code?</h3>
+<p data-i18n="hw.a3">The clock is off. If the phone differs from the server by more than about 30 seconds, the counters differ. Turn on automatic time. The main tool’s “Check a code” shows how far off you are.</p>
+<h3 data-i18n="hw.q4">Is it safe to compute a code in a web page?</h3>
+<p data-i18n="hw.a4">The math is the same as in any app. What matters is where the secret goes. This page makes no request except one for the time, and you can check that in your browser’s Network tab.</p>
+<p><a class="btn" data-int="/" href="/" data-i18n="hw.cta">Compute your own code</a> <a data-int="/dev" href="/dev" data-i18n="hw.dev">Try any time or secret on the developer page</a></p>
+</div></main>
+<footer><div class="wrap">
+  <div><span data-i18n="foot.house">Same house as</span> <a href="https://keyatlas.vngroundtruth.com" rel="noopener">Key Atlas</a> · MIT · <span data-i18n="foot.own">For your own accounts only.</span></div>
+  <div><a data-int="/" href="/">go2fa</a> · <a data-int="/why" href="/why" data-i18n="nav.why">Why trust it</a> · <a data-int="/privacy" href="/privacy" data-i18n="nav.privacy">Privacy</a> · <a data-int="/about" href="/about" data-i18n="nav.about">About</a> · <a data-int="/dev" href="/dev" data-i18n="nav.dev">Developers</a> · <a data-int="/how-it-works" href="/how-it-works" data-i18n="nav.how">How it works</a></div>
+</div></footer>
+<script type="module" src="/assets/how.js"></script>
+</body>
+</html>

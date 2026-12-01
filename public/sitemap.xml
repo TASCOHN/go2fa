@@ -35,4 +35,18 @@
     <xhtml:link rel="alternate" hreflang="vi" href="https://go2fa.app/migrate?lang=vi"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://go2fa.app/migrate"/>
   </url>
+  <url>
+    <loc>https://go2fa.app/dev</loc>
+    <lastmod>2026-12-01</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://go2fa.app/dev"/>
+    <xhtml:link rel="alternate" hreflang="vi" href="https://go2fa.app/dev?lang=vi"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://go2fa.app/dev"/>
+  </url>
+  <url>
+    <loc>https://go2fa.app/how-it-works</loc>
+    <lastmod>2026-12-01</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://go2fa.app/how-it-works"/>
+    <xhtml:link rel="alternate" hreflang="vi" href="https://go2fa.app/how-it-works?lang=vi"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://go2fa.app/how-it-works"/>
+  </url>
 </urlset>

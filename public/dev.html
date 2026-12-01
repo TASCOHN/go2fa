@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TOTP calculator for developers: any timestamp, every step | go2fa</title>
+<meta name="description" content="Compute a TOTP or HOTP code for any timestamp and see the counter, HMAC, dynamic truncation and final digits. Run the RFC 4226 and RFC 6238 test vectors in your browser, and make a random secret with its otpauth:// link and QR.">
+<meta name="theme-color" content="#FAF8F5" media="(prefers-color-scheme: light)" data-m="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#16181C" media="(prefers-color-scheme: dark)" data-m="(prefers-color-scheme: dark)">
+<meta name="referrer" content="no-referrer">
+<link rel="canonical" href="https://go2fa.app/dev">
+<link rel="alternate" hreflang="en" href="https://go2fa.app/dev">
+<link rel="alternate" hreflang="vi" href="https://go2fa.app/dev?lang=vi">
+<link rel="alternate" hreflang="x-default" href="https://go2fa.app/dev">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"go2fa developer tools","url":"https://go2fa.app/dev","applicationCategory":"DeveloperApplication","operatingSystem":"Any (web browser)","inLanguage":["en","vi"],"isAccessibleForFree":true,"license":"https://opensource.org/licenses/MIT","description":"Compute a TOTP or HOTP code for any timestamp and see the counter, HMAC, dynamic truncation and final digits. Run the RFC 4226 and RFC 6238 test vectors in your browser, and make a random secret with its otpauth:// link and QR."}</script>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="stylesheet" href="/assets/style.css">
+</head>
+<body data-title="dev.title" data-desc="dev.desc">
+<a class="skip" href="#main" data-i18n="skip">Skip to content</a>
+<header class="top"><div class="wrap">
+  <a class="brand" href="/"><img src="/assets/icon.svg" width="28" height="28" alt=""> go2fa</a>
+  <nav class="top" aria-label="Main">
+    <a data-int="/why" href="/why" data-i18n="nav.why">Why trust it</a>
+    <a data-int="/privacy" href="/privacy" data-i18n="nav.privacy">Privacy</a>
+    <a data-int="/about" href="/about" data-i18n="nav.about">About</a>
+    <button type="button" class="linkbtn" id="theme-switch">Auto</button>
+    <button type="button" class="linkbtn" id="lang-switch" lang="vi">Tiếng Việt</button>
+  </nav>
+</div></header>
+<main id="main"><div class="wrap">
+<h1 data-i18n="dev.h1">For developers</h1>
+<p class="lead" data-i18n="dev.p1">Building or debugging a two-factor login? Compute a code for any moment, see every intermediate value, run the RFC test vectors and make a fresh secret. All of it happens in this tab; nothing is sent or stored.</p>
+<section class="card"><h2 data-i18n="dev.h2a">Code at any time</h2>
+<label class="lbl" for="dv-secret" data-i18n="dev.secret">Secret (Base32)</label>
+<input type="text" id="dv-secret" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="200" placeholder="GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ">
+<div class="dvgrid">
+<div id="dv-when-box"><label class="lbl" for="dv-when" data-i18n="dev.when">Time (UTC)</label><div class="row"><input type="text" id="dv-when" autocomplete="off" spellcheck="false" maxlength="40" data-i18n-ph="dev.when.ph" placeholder="now · 1700000000 · 2026-12-01T10:00:00Z"><button type="button" class="btn alt sm" id="dv-now" data-i18n="dev.now">Now</button></div></div>
+<div id="dv-counter-box" hidden><label class="lbl" for="dv-counter" data-i18n="dev.counter">Counter</label><input type="text" id="dv-counter" inputmode="numeric" autocomplete="off" maxlength="20" value="0"></div>
+<div><label class="lbl" for="dv-kind" data-i18n="dev.kind">Type</label><select id="dv-kind"><option value="totp" data-i18n="dev.k.totp">TOTP</option><option value="hotp" data-i18n="dev.k.hotp">HOTP (counter)</option><option value="steam" data-i18n="dev.k.steam">Steam Guard</option></select></div>
+<div><label class="lbl" for="dv-algo" data-i18n="dev.algo">Hash</label><select id="dv-algo"><option>SHA1</option><option>SHA256</option><option>SHA512</option></select></div>
+<div><label class="lbl" for="dv-digits" data-i18n="dev.digits">Digits</label><select id="dv-digits"><option>6</option><option>7</option><option>8</option></select></div>
+<div><label class="lbl" for="dv-period" data-i18n="dev.period">Period (s)</label><input type="text" id="dv-period" inputmode="numeric" autocomplete="off" maxlength="4" value="30"></div>
+</div>
+<p class="err" id="dv-err" role="alert"></p>
+<div id="dv-out" aria-live="polite"><p class="small muted" data-i18n="dev.need">Enter a secret to see the steps.</p></div>
+<p class="small muted" data-i18n="dev.note">Tip: use a test secret here. For your own accounts use the main tool.</p></section>
+<section class="card"><h2 data-i18n="dev.h2b">Test vectors</h2><p class="small" data-i18n="dev.st.p">Runs the published vectors on this page: RFC 6238 Appendix B (SHA-1, SHA-256 and SHA-512 at six times each) and RFC 4226 Appendix D (ten counters, code and 31-bit value). Matches are counted, not assumed.</p>
+<button type="button" class="btn" id="dv-st" data-i18n="dev.st.btn">Run self-test</button><pre class="csp" id="dv-st-out" aria-live="polite"></pre></section>
+<section class="card"><h2 data-i18n="dev.h2c">Generate a secret</h2><p class="small" data-i18n="dev.g.p">For your own test setup: 20 random bytes from the browser’s secure random generator (160 bits, the size RFC 4226 recommends), as Base32, an otpauth:// link and a QR code. It is made in this tab and never leaves it.</p>
+<div class="dvgrid"><div><label class="lbl" for="dv-issuer" data-i18n="dev.g.issuer">Issuer</label><input type="text" id="dv-issuer" autocomplete="off" maxlength="64" value="Example"></div>
+<div><label class="lbl" for="dv-account" data-i18n="dev.g.account">Account</label><input type="text" id="dv-account" autocomplete="off" maxlength="64" value="test@example.com"></div></div>
+<p><button type="button" class="btn" id="dv-gen" data-i18n="dev.g.btn">Generate</button></p>
+<div id="dv-g-out" hidden>
+<dl class="dvout"><dt data-i18n="dev.g.secret">Secret</dt><dd class="hex" id="dv-g-secret"></dd>
+<dt data-i18n="dev.g.uri">otpauth:// link</dt><dd class="hex" id="dv-g-uri"></dd>
+<dt data-i18n="dev.g.first">First code (your server should give the same)</dt><dd class="big" id="dv-g-code"></dd></dl>
+<div class="row"><button type="button" class="btn alt sm" data-copy="#dv-g-secret" data-i18n="copy">Copy</button><button type="button" class="btn alt sm" data-copy="#dv-g-uri" data-i18n="copy">Copy</button></div>
+<div class="mkqr blur" id="dv-g-qr" tabindex="0" role="button"></div>
+<p class="small warnnote" data-i18n="dev.g.qrwarn">Anyone who sees this QR can generate its codes. Click it to show or hide.</p></div></section>
+<p><a data-int="/how-it-works" href="/how-it-works" data-i18n="dev.how">See how a code is made, step by step</a> · <a class="btn" data-int="/" href="/" data-i18n="dev.cta">Open the main tool</a></p>
+</div></main>
+<footer><div class="wrap">
+  <div><span data-i18n="foot.house">Same house as</span> <a href="https://keyatlas.vngroundtruth.com" rel="noopener">Key Atlas</a> · MIT · <span data-i18n="foot.own">For your own accounts only.</span></div>
+  <div><a data-int="/" href="/">go2fa</a> · <a data-int="/why" href="/why" data-i18n="nav.why">Why trust it</a> · <a data-int="/privacy" href="/privacy" data-i18n="nav.privacy">Privacy</a> · <a data-int="/about" href="/about" data-i18n="nav.about">About</a> · <a data-int="/dev" href="/dev" data-i18n="nav.dev">Developers</a> · <a data-int="/how-it-works" href="/how-it-works" data-i18n="nav.how">How it works</a></div>
+</div></footer>
+<script type="module" src="/assets/dev.js"></script>
+</body>
+</html>
