@@ -176,12 +176,15 @@ export function toAegis(accts, { newId = uuid } = {}) {
   }, null, 2) + '\n';
 }
 
-export function toBitwarden(accts, { newId = uuid } = {}) {
+export function toBitwarden(accts, { newId = uuid, now = new Date() } = {}) {
+  const ts = new Date(now).toISOString();
   return JSON.stringify({
     encrypted: false, folders: [],
     items: accts.map((a) => ({
       id: newId(), organizationId: null, folderId: null, type: 1, reprompt: 0, name: a.issuer || a.name || 'account', notes: null, favorite: false,
-      login: { username: a.name || null, password: null, totp: otpauthUri(a), uris: [] }, collectionIds: null,
+      fields: [],
+      login: { uris: [], fido2Credentials: [], username: a.name || null, password: null, totp: otpauthUri(a) },
+      collectionIds: null, passwordHistory: [], creationDate: ts, revisionDate: ts, deletedDate: null,
     })),
   }, null, 2) + '\n';
 }
