@@ -1,5 +1,5 @@
 // go2fa service worker: precache the shipped files, cache-first. /time is network-only. Never stores user input.
-const V = 'go2fa-10a61e5acc';
+const V = 'go2fa-5b2b589624';
 const URLS = ["/","/why","/privacy","/about","/migrate","/dev","/how-it-works","/assets/app.js","/assets/apple-touch-icon.png","/assets/core.js","/assets/dev.js","/assets/devtools.js","/assets/how.js","/assets/i18n.js","/assets/icon-192.png","/assets/icon-512.png","/assets/icon.svg","/assets/migrate.js","/assets/page.js","/assets/qr.js","/assets/qrdecode.js","/assets/qrtable.js","/assets/selftest.js","/assets/style.css","/assets/theme.js","/manifest.webmanifest"];
 
 self.addEventListener('install', (e) => {
