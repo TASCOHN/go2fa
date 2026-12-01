@@ -73,3 +73,7 @@ npm test      # RFC 6238 vectors, cross-check against otpauth on random inputs, 
 ## Development
 
 `npm run build` copies the core into `public/` and generates the site pages; `npm run dev` serves `public/` locally.
+
+## Release
+
+Phát hành: đẩy tag vX.Y.Z (khớp `version` trong package.json). GitHub Actions (`publish.yml`) chạy test rồi `npm publish` bằng npm Trusted Publisher (OIDC, không dùng token).
