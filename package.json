@@ -1,6 +1,6 @@
 {
   "name": "go2fa",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "mcpName": "app.go2fa/go2fa",
   "description": "Local TOTP 2FA codes: CLI and MCP server. Your secret never leaves your device. For your own accounts only.",
   "type": "module",

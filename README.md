@@ -60,6 +60,7 @@ Tools:
 
 | Tool | Input | Returns |
 |---|---|---|
+| `list_labels` | (none) | the label names you configured and their kind (totp, hotp, steam); never a secret or a code |
 | `totp_code` | `label` | the current code and seconds left (also Steam Guard labels) |
 | `hotp_code` | `label`, `counter` | the counter-based code for the counter you pass (the server keeps no counter) |
 | `totp_check` | `label`, `code` | which window (+-3) the code belongs to |

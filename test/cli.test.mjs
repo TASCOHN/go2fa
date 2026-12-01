@@ -96,7 +96,7 @@ const nowish = async (s, opt = {}) => [await C.code(s, opt), await C.code(s, { .
 
 // ---- MCP
 {
-  const g = G('MCP stdio (totp_code, totp_check)');
+  const g = G('MCP stdio (list_labels, totp_code, totp_check)');
   const dir = mkdtempSync(join(tmpdir(), 'go2fa-'));
   const file = join(dir, 'secrets.json');
   writeFileSync(file, JSON.stringify({ 'My Github': S }));
@@ -118,7 +118,7 @@ const nowish = async (s, opt = {}) => [await C.code(s, opt), await C.code(s, { .
   check(g, init && init.result.serverInfo.name === 'go2fa' && !!init.result.capabilities.tools, 'initialize');
   child.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n');
   const list = await ask(2, 'tools/list', {});
-  check(g, list && list.result.tools.map((x) => x.name).join() === 'totp_code,hotp_code,totp_check', 'tools/list có đúng 3 công cụ');
+  check(g, list && list.result.tools.map((x) => x.name).join() === 'list_labels,totp_code,hotp_code,totp_check', 'tools/list có đúng 4 công cụ');
   check(g, list && list.result.tools.every((x) => !Object.keys(x.inputSchema.properties).some((k) => /secret/i.test(k))), 'không công cụ nào nhận secret làm tham số');
   const c1 = await call(3, 'totp_code', { label: 'my github' });
   const t1 = c1 && c1.result.content[0].text;
@@ -143,6 +143,10 @@ const nowish = async (s, opt = {}) => [await C.code(s, opt), await C.code(s, { .
   check(g, m5 && /^[2-9BCDFGHJKMNPQRTVWXY]{5} /.test(m5.result.content[0].text), 'totp_code với nhãn Steam trả mã 5 ký tự');
   const m6 = await call(25, 'hotp_code', { label: 'counter', counter: -1 });
   check(g, m6 && m6.result.isError === true, 'counter âm → lỗi');
+  const ll = await call(30, 'list_labels', {});
+  const lt = ll && ll.result.content[0].text;
+  check(g, !!lt && !ll.result.isError && lt.split('\n').sort().join('|') === ['COUNTER (hotp)', 'MAIL (totp)', 'My Github (totp)', 'STEAMY (steam)'].sort().join('|'), 'list_labels liệt kê nhãn và loại (file + biến môi trường)');
+  check(g, !!lt && !lt.includes(S) && !lt.includes(S2.slice(0, 12)) && !lt.includes(file) && !/\d{6}/.test(lt), 'list_labels không trả secret, mã hay đường dẫn file');
   const bad = await call(8, 'xoa_het', {});
   check(g, bad && !!bad.error, 'công cụ lạ → lỗi JSON-RPC');
   check(g, !all.includes(S) && !all.includes(S2.slice(0, 12)), 'không secret nào xuất hiện trong toàn bộ đầu ra');

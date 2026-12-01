@@ -3,21 +3,21 @@
 // Secrets are loaded by the user, by label:
 //   env  GO2FA_SECRET_<LABEL>   (label upper-cased, other characters -> "_"; value: Base32 or one otpauth:// link)
 //   file GO2FA_FILE             (path to a JSON object { "label": "<secret or otpauth link>" })
-// Tools: totp_code(label) (also Steam Guard labels), hotp_code(label, counter), totp_check(label, code). The server keeps no counter: the caller sends it. A secret is never returned and never accepted as a tool argument.
+// Tools: list_labels() (names and kinds only), totp_code(label) (also Steam Guard labels), hotp_code(label, counter), totp_check(label, code). The server keeps no counter: the caller sends it. A secret is never returned and never accepted as a tool argument.
 import { readFileSync } from 'node:fs';
 import * as C from '../src/core.js';
 
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 const norm = (s) => String(s).trim().toUpperCase().replace(/[^A-Z0-9]+/g, '_');
 
-function loadSecrets() {
+function loadSecrets(names) {
   const m = new Map();
-  for (const [k, v] of Object.entries(process.env)) if (k.startsWith('GO2FA_SECRET_') && v) m.set(norm(k.slice(13)), v);
+  for (const [k, v] of Object.entries(process.env)) if (k.startsWith('GO2FA_SECRET_') && v) { m.set(norm(k.slice(13)), v); if (names) names.set(norm(k.slice(13)), norm(k.slice(13))); }
   const f = process.env.GO2FA_FILE;
   if (f) {
     try {
       const j = JSON.parse(readFileSync(f, 'utf8'));
-      for (const [k, v] of Object.entries(j)) if (typeof v === 'string' && v) m.set(norm(k), v);
+      for (const [k, v] of Object.entries(j)) if (typeof v === 'string' && v) { m.set(norm(k), v); if (names) names.set(norm(k), k); }
     } catch { /* unreadable file: no labels from it; never echo contents */ }
   }
   return m;
@@ -39,6 +39,12 @@ async function resolveLabel(label) {
 
 const TOOLS = [
   {
+    name: 'list_labels',
+    description: 'List the account labels the user configured, with each label\'s kind (totp, hotp or steam). Use it to find the right label before asking for a code. Returns names only: never a secret, a code or the file path.',
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
     name: 'totp_code',
     description: 'Get the current 2FA (TOTP, or Steam Guard) code for an account the user configured, by label. Only for the user\'s own accounts. Returns the code and seconds left. Never returns a secret.',
     inputSchema: { type: 'object', properties: { label: { type: 'string', description: 'Account label configured by the user' } }, required: ['label'], additionalProperties: false },
@@ -58,7 +64,20 @@ const TOOLS = [
   },
 ];
 
+function listLabels() {
+  const names = new Map();
+  const secrets = loadSecrets(names);
+  if (!secrets.size) return text('No labels configured. The user sets them via GO2FA_SECRET_<LABEL> or GO2FA_FILE.');
+  const rows = [...secrets].map(([k, raw]) => {
+    let kind = 'invalid';
+    try { kind = C.parseInput(raw).kind; } catch { /* leave invalid; never echo the value */ }
+    return [names.get(k), kind];
+  }).sort((a, b) => a[0].localeCompare(b[0]));
+  return text(rows.map(([n, kind]) => `${n} (${kind})`).join('\n'));
+}
+
 async function callTool(name, a = {}) {
+  if (name === 'list_labels') return listLabels();
   if (name !== 'totp_code' && name !== 'totp_check' && name !== 'hotp_code') return null;
   const r = await resolveLabel(a.label);
   if (r.err) return text(r.err, true);
